@@ -2356,6 +2356,8 @@ function renderTelefonia(){
   const atdPct = o.chamadas ? o.atendidas/o.chamadas*100 : null;
   const abPct = o.modo==="csc" && o.chamadas ? o.abandonadas/o.chamadas*100 : null;
   const exPct = o.modo==="csc" && o.chamadas ? o.expiradas/o.chamadas*100 : null;
+  const aeQ = o.modo==="csc" ? (o.atendidas+o.expiradas) : null;
+  const aePct = (o.modo==="csc" && o.chamadas) ? aeQ/o.chamadas*100 : null;
   try{ chartTalk(); }catch(e){}
   nota.innerHTML = (o.modo==="csc"
       ? '<b>CSC na telefonia</b> &middot; SUPORTE T&Eacute;CNICO, FINANCEIRO, COMERCIAL e QUALIDADE 30 DIAS &middot; '+i2br(iso2i(FIL.de))+' a '+i2br(iso2i(FIL.ate))+' &middot; '+o.dias+' dia(s) com base &middot; chamadas recebidas na fila (ACD)'
@@ -2363,6 +2365,9 @@ function renderTelefonia(){
   document.getElementById("tkpi").innerHTML =
     tCard("Chamadas recebidas", num(o.chamadas), o.modo==="csc"?"fila do CSC":"atendidas pelo colaborador", "neu","volume", o.dias+" dia(s) na base")+
     tCard("Atendidas", (atdPct===null?"—":pct(atdPct)), "meta &ge; "+MT.atd+"%", tBand("atd",atdPct), bandaRot(tBand("atd",atdPct)), num(o.atendidas)+" chamadas")+
+    (o.modo==="csc"
+      ? tCard("Atendidas + expiradas", (aePct===null?"—":pct(aePct)), "sem meta", "neu", "entregues ao agente", num(aeQ)+" chamadas &middot; "+num(o.atendidas)+" atendidas + "+num(o.expiradas)+" expiradas")
+      : "")+
     tCard("Abandonadas", (abPct===null?"—":pct(abPct)), "meta &le; "+MT.ab+"%", abPct===null?"mut":tBand("ab",abPct), abPct===null?"—":bandaRot(tBand("ab",abPct)), o.modo==="csc"?num(o.abandonadas)+" chamadas":"n&atilde;o atribu&iacute;vel")+
     tCard("Expiradas", (exPct===null?"—":pct(exPct)), "meta &le; "+MT.exp+"%", exPct===null?"mut":tBand("exp",exPct), exPct===null?"—":bandaRot(tBand("exp",exPct)), o.modo==="csc"?num(o.expiradas)+" chamadas":"n&atilde;o atribu&iacute;vel")+
     tCard("TMA", (o.tmaSeg===null?"—":fmt(o.tmaSeg)), "meta &le; "+fmt(MT.tma), tBand("tma",o.tmaSeg), bandaRot(tBand("tma",o.tmaSeg)), "ponderado pelo volume")+
@@ -2410,7 +2415,7 @@ function renderTelefonia(){
       return '<div class="pch"><div class="l">'+esc(TNOME[u]||u)+'</div><div class="v">'+num(a.ativas)+'</div><div class="p">'+(a.ativasSeg?fmt(a.ativasSeg):"sem conversa")+'</div></div>';
     }).join("");
 
-  document.getElementById("trodape").innerHTML='<b>Metodologia da telefonia.</b> Fonte: relat&oacute;rio Estat&iacute;sticas de Chamadas (ACD) do Talk, filas SUPORTE T&Eacute;CNICO, FINANCEIRO, COMERCIAL e QUALIDADE - CLIENTES 30 DIAS. TMA e TME s&atilde;o a m&eacute;dia ponderada pelo volume das filas. NS = chamadas atendidas em at&eacute; 30s &divide; chamadas recebidas, incluindo abandonadas e expiradas no denominador. Metas de voz: TMA &le; '+fmt(MT.tma)+' &middot; TME &le; '+fmt(MT.tme)+' &middot; NS &ge; '+MT.ns+'% &middot; abandonadas &le; '+MT.ab+'% &middot; expiradas &le; '+MT.exp+'% &middot; atendidas &ge; '+MT.atd+'%. Telefonia ativa: relat&oacute;rio de Produtividade (tentativas e tempo de conversa informados pelo sistema).<br><b>Leitura.</b> Texto (Matrix) e voz (Talk) t&ecirc;m metas e r&eacute;guas pr&oacute;prias: os volumes podem ser somados, os tempos e o NS n&atilde;o.';
+  document.getElementById("trodape").innerHTML='<b>Metodologia da telefonia.</b> Fonte: relat&oacute;rio Estat&iacute;sticas de Chamadas (ACD) do Talk, filas SUPORTE T&Eacute;CNICO, FINANCEIRO, COMERCIAL e QUALIDADE - CLIENTES 30 DIAS. TMA e TME s&atilde;o a m&eacute;dia ponderada pelo volume das filas. NS = chamadas atendidas em at&eacute; 30s &divide; chamadas recebidas, incluindo abandonadas e expiradas no denominador. Metas de voz: TMA &le; '+fmt(MT.tma)+' &middot; TME &le; '+fmt(MT.tme)+' &middot; NS &ge; '+MT.ns+'% &middot; abandonadas &le; '+MT.ab+'% &middot; expiradas &le; '+MT.exp+'% &middot; atendidas &ge; '+MT.atd+'%. Telefonia ativa: relat&oacute;rio de Produtividade (tentativas e tempo de conversa informados pelo sistema).<br><b>Duas leituras da voz.</b> <i>Atendidas</i> = o cliente falou com algu&eacute;m (r&eacute;gua da meta, 98%). <i>Atendidas + expiradas</i> = a chamada foi entregue ao agente, mesmo quando o tempo de toque expirou sem conversa (as expiradas aparecem como &ldquo;Atendida&rdquo; na Rastreabilidade, por&eacute;m com 0s de fala).<br><b>Leitura.</b> Texto (Matrix) e voz (Talk) t&ecirc;m metas e r&eacute;guas pr&oacute;prias: os volumes podem ser somados, os tempos e o NS n&atilde;o.';
 }
 
 function renderMix(){
