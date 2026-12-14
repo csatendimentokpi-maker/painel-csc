@@ -1254,8 +1254,8 @@ function renderTransf(){
   const ks=Object.keys(mot).map(Number).sort(function(a,b){return mot[b]-mot[a];});
   const mx=ks.length? mot[ks[0]]:1;
   document.getElementById("motivos").innerHTML=ks.map(function(k){
-    const lb=k===0? "Sem ID registrado" : "ID "+k+" · "+(MOTIVOS[k]||"");
-    return '<div class="brow"><div class="l"><span>'+esc(lb)+'</span><b>'+num(mot[k])+'</b></div><div class="btrack"><div class="bfill'+(k===0?" g":"")+'" style="width:'+(mot[k]/mx*100).toFixed(1)+'%"></div></div></div>';
+    const lb=motivoTxt(k);
+    return '<div class="brow"><div class="l"><span>'+esc(lb)+'</span><b>'+num(mot[k])+' transferência'+(mot[k]===1?'':'s')+'</b></div><div class="btrack"><div class="bfill'+(k===0?" g":"")+'" style="width:'+(mot[k]/mx*100).toFixed(1)+'%"></div></div></div>';
   }).join("") || '<div class="missing">Sem transferências no período.</div>';
   const ds=Object.keys(dst).map(function(k){return [k,dst[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
   document.getElementById("destinos").innerHTML=ds.map(function(x){
@@ -1287,8 +1287,8 @@ function renderTransf(){
     const ks=Object.keys(obj).map(Number).sort(function(a,b){return obj[b]-obj[a];});
     const mx2=ks.length? obj[ks[0]]:1;
     return ks.map(function(k){
-      const lb=k===0? "Sem ID registrado" : "ID "+k+" · "+(MOTIVOS[k]||"");
-      return '<div class="brow"><div class="l"><span>'+esc(lb)+'</span><b>'+num(obj[k])+' · '+pct(obj[k]/total*100,0)+'</b></div><div class="btrack"><div class="bfill'+(k===0?" g":"")+'" style="width:'+(obj[k]/mx2*100).toFixed(1)+'%"></div></div></div>';
+      const lb=motivoTxt(k);
+      return '<div class="brow"><div class="l"><span>'+esc(lb)+'</span><b>'+num(obj[k])+' transferência'+(obj[k]===1?'':'s')+' · '+pct(obj[k]/total*100,0)+'</b></div><div class="btrack"><div class="bfill'+(k===0?" g":"")+'" style="width:'+(obj[k]/mx2*100).toFixed(1)+'%"></div></div></div>';
     }).join("");
   }
   function destinos(obj,total){
@@ -1550,13 +1550,20 @@ function agentesComPesquisa(){
   Object.keys(pz).forEach(function(k){ out[k]=pz[k]; });
   return out;
 }
+function motivoTxt(k){
+  if(k===0) return "Sem motivo registrado";
+  if(k===99) return "Fora do padrao (texto livre)";
+  const nome=MOTIVOS[k]||("Motivo "+k);
+  return nome+" (ID "+k+")";
+}
 function contagemTransf(nome){
-  let tot=0,inter=0,intra=0,sem=0;
+  let tot=0,inter=0,intra=0,sem=0,mot={};
   (D.tr||[]).forEach(function(r){
     if(RAW.agn[r[5]]!==nome) return;
     tot++; if(r[1]===1) inter++; else intra++; if(r[6]===0) sem++;
+    mot[r[6]]=(mot[r[6]]||0)+1;
   });
-  return {tot:tot,inter:inter,intra:intra,sem:sem};
+  return {tot:tot,inter:inter,intra:intra,sem:sem,mot:mot};
 }
 function situacaoAg(a){
   const r=a.dProd? a.dFora/a.dProd : 0;
@@ -1694,6 +1701,17 @@ function renderDetAg(){
       '<div class="mini"><div class="l">Mesma fila</div><div class="v">'+num(tc.intra)+'</div><div class="p">'+(tc.tot?pct(tc.intra/tc.tot*100):"—")+' das transferências</div></div>'+
       '<div class="mini"><div class="l">Sem motivo (ID)</div><div class="v">'+num(tc.sem)+'</div><div class="p">'+(tc.tot?pct(tc.sem/tc.tot*100):"—")+' das transferências</div></div>'+
     '</div>'+
+    (function(){
+      if(!tc.tot) return '';
+      const ks=Object.keys(tc.mot).map(Number).sort(function(x,y){return tc.mot[y]-tc.mot[x];});
+      const mx=ks.length? tc.mot[ks[0]]:1;
+      return '<div class="blk" style="margin-top:14px"><h3>Motivos das transferências</h3>'+
+        ks.map(function(k){
+          return '<div class="brow"><div class="l"><span>'+esc(motivoTxt(k))+'</span><b>'+num(tc.mot[k])+' transferência'+(tc.mot[k]===1?'':'s')+' · '+pct(tc.mot[k]/tc.tot*100,0)+'</b></div>'+
+            '<div class="btrack"><div class="bfill'+(k===0?" g":"")+'" style="width:'+(tc.mot[k]/mx*100).toFixed(1)+'%"></div></div></div>';
+        }).join('')+
+        '<div class="note" style="margin-top:6px">O motivo é o ID que o agente registra na observação da transferência. Sem motivo = campo vazio.</div></div>';
+    })()+
     '<div class="psread" style="margin:14px 0 0">'+
       '<div><b>Ponto forte:</b> '+forte+'</div>'+
       '<div><b>Ponto de atenção:</b> '+atencaoTxt+'</div>'+
