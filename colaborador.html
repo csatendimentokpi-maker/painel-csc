@@ -56,6 +56,10 @@ select:focus,input[type=date]:focus{outline:none;border-color:var(--azul);box-sh
 .eqnota{background:#FFF8E8;border:1px solid #F2DFAE;border-radius:10px;padding:10px 12px;font-size:12px;color:#6b5320;margin-bottom:14px}
 /* celebração de meta atingida */
 .pcard.celebrando{overflow:visible}
+.novaver{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;
+  background:var(--azul-esc);color:#fff;border-radius:999px;padding:9px 10px 9px 16px;box-shadow:0 14px 34px rgba(19,71,141,.32);font-size:12.5px;font-weight:700}
+.novaver[hidden]{display:none}
+.novaver button{border:0;border-radius:999px;background:var(--amarelo);color:#20293a;font-weight:800;font-size:12px;padding:7px 13px;cursor:pointer}
 .cf-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;border-radius:12px}
 .cf-msg{position:relative;margin-top:10px;z-index:7;pointer-events:none;text-align:center;
   padding:7px 10px;border-radius:10px;border:1px solid rgba(227,234,244,.9);
@@ -331,7 +335,7 @@ table.tb tr.eu td{background:#FFFBF0}
       <div class="mark">A</div>
       <div>
         <h1>Meu desempenho · CSC</h1>
-        <p>Arroba Banda Larga · dados até <span id="atd">—</span></p>
+        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 14:10</span></p>
       </div>
     </div>
     <a href="indicadores.html">Painel completo</a>
@@ -1424,6 +1428,16 @@ function celebraPeriodo(){
   });
 }
 
+/* ---------- versão publicada (evita tela presa em cache) ---------- */
+var BUILD="31/12/2026 14:10";
+function checaVersao(){
+  fetch("versao.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
+    var b=document.getElementById("novaVer");
+    if(b&&j&&j.v&&j.v!==BUILD)b.hidden=false;
+  }).catch(function(){});
+}
+window.addEventListener("load",function(){setTimeout(checaVersao,1500);setInterval(checaVersao,120000);});
+
 /* ---------- render ---------- */
 var SEL=null, REF=null, DE=null, CHK="ns", CHART=null;
 
@@ -2404,5 +2418,6 @@ function inicia(){
 }
 inicia();
 </script>
+<div class="novaver" id="novaVer" hidden><span>Nova versão do painel disponível</span><button type="button" onclick="location.reload()">Atualizar</button></div>
 </body>
 </html>
