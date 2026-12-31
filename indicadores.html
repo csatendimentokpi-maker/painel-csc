@@ -709,6 +709,9 @@ const TOL={pct:5, tempo:0.10};                 // faixa de atenção: 5 p.p. (pe
 const TRANSF_BAND={ok:15, warn:25};            // faixa provisória para transferidos (% do volume)
 function bandaInd(k,v,mv){
   if(v===null||v===undefined||!isFinite(v)) return "mut";
+  /* compara com o MESMO numero exibido na tela (percentual com 1 casa, tempo ao
+     segundo): assim 00:01:30 contra meta 00:01:30 conta como dentro da meta */
+  v=(k==="part"||k==="exc"||k==="bom"||k==="pm"||k==="ns"||k==="transf")?Math.round(v*10)/10:Math.round(v);
   if(k==="part"){ if(v>=50) return "ok"; if(v>=45) return "warn"; return "bad"; }
   if(k==="exc"){ if(v>=80) return "ok"; if(v>=75) return "warn"; return "bad"; }
   if(k==="bom"){ if(v<=15) return "ok"; if(v<=20) return "warn"; return "bad"; }
@@ -785,8 +788,8 @@ function criticos(D0,DP0){
 
 function metasAtingidas(D0){
   const t=D0.tot, metaTma=D0.cei?META.tmaCEI:META.tma;
-  const base=[{n:"NS",ok:t.q&&(t.a20/t.q*100)>=META.ns},{n:"TME",ok:t.qe&&(t.te/t.qe)<=META.tme},
-    {n:"TMA",ok:t.q&&(t.ta/t.q/6)<=metaTma},{n:"TMIA",ok:t.q&&(t.tm/t.q)<=META.tmia}];
+  const base=[{n:"NS",ok:t.q&&Math.round(t.a20/t.q*1000)/10>=META.ns},{n:"TME",ok:t.qe&&Math.round(t.te/t.qe)<=META.tme},
+    {n:"TMA",ok:t.q&&Math.round(t.ta/t.q/6)<=metaTma},{n:"TMIA",ok:t.q&&Math.round(t.tm/t.q)<=META.tmia}];
   const filas=filasComMeta(D0);
   const okSetor=base.filter(function(b){return b.ok;}).length;
   const filasMeta=filas.filter(function(f){return !f.semMeta;});
