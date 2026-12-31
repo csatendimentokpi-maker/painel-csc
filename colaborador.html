@@ -335,7 +335,7 @@ table.tb tr.eu td{background:#FFFBF0}
       <div class="mark">A</div>
       <div>
         <h1>Meu desempenho · CSC</h1>
-        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 14:21</span></p>
+        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 14:23</span></p>
       </div>
     </div>
     <a href="indicadores.html">Painel completo</a>
@@ -359,12 +359,12 @@ table.tb tr.eu td{background:#FFFBF0}
       <option value="mes">Mês (01 ao último dia)</option>
       <option value="custom">Período personalizado</option>
     </select></label>
-    <label class="fld"><span id="lblDe">De <em style="font-style:normal;font-weight:600;color:#9aa4b2">(opcional)</em></span><input type="date" id="de"></label>
-    <label class="fld"><span>Até</span><input type="date" id="ref"></label>
+    <label class="fld" id="fldDe" style="display:none"><span>De</span><input type="date" id="de"></label>
+    <label class="fld" id="fldAte" style="display:none"><span>Até</span><input type="date" id="ref"></label>
     <label class="fld"><span>Fila de atendimento</span><select id="filMeu"></select></label>
     <label class="fld"><span>Colaborador</span><select id="selAg"></select></label>
   </div>
-  <div class="hint" id="hint" style="margin:-6px 0 14px">O dia usa a data de <b>Até</b>. A semana vai de segunda a domingo e o mês do dia 1 ao último dia. Escolhendo um período só (dia, semana, mês ou personalizado), os blocos mostram apenas esse recorte. Em <b>Dia, semana e mês</b>, preencher <b>De</b> acrescenta a coluna com o período fechado.</div>
+  <div class="hint" id="hint" style="margin:-6px 0 14px">Em <b>Dia</b>, <b>Semana</b> e <b>Mês</b> o painel usa a última data da base (semana de segunda a domingo, mês do dia 1 ao último dia). As datas <b>De</b> e <b>Até</b> aparecem quando você escolhe <b>Período personalizado</b>.</div>
   <div id="filMeuNota"></div>
 
   <div id="novosAg"></div>
@@ -1429,7 +1429,7 @@ function celebraPeriodo(){
 }
 
 /* ---------- versão publicada (evita tela presa em cache) ---------- */
-var BUILD="31/12/2026 14:21";
+var BUILD="31/12/2026 14:23";
 function checaVersao(){
   fetch("versao.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
     var b=document.getElementById("novaVer");
@@ -2379,11 +2379,14 @@ function inicia(){
   fm2.addEventListener("change",function(){render();});
   document.getElementById("perMeu").addEventListener("change",function(){
     var custom=this.value==="custom";
-    document.getElementById("lblDe").innerHTML = custom? "De" : 'De <em style="font-style:normal;font-weight:600;color:#9aa4b2">(opcional)</em>';
+    document.getElementById("fldDe").style.display=custom?"":"none";
+    document.getElementById("fldAte").style.display=custom?"":"none";
     if(custom && !DE){
       DE=Math.floor(REF/100)*100+1;
       if(DE>=REF)DE=addD(REF,-1);
       document.getElementById("de").value=i2iso(DE);
+    } else if(!custom && DE){
+      DE=null; document.getElementById("de").value="";
     }
     render();
   });
@@ -2408,10 +2411,15 @@ function inicia(){
       if(QS.de && /^\d{4}-\d{2}-\d{2}$/.test(QS.de))DE=iso2i(QS.de);
       if(!DE){ DE=Math.floor(REF/100)*100+1; if(DE>=REF)DE=addD(REF,-1); }
       document.getElementById("de").value=i2iso(DE);
-      document.getElementById("lblDe").innerHTML="De";
     }
+    document.getElementById("fldDe").style.display=(QS.per==="custom")?"":"none";
+    document.getElementById("fldAte").style.display=(QS.per==="custom")?"":"none";
   } else if(QS.de && /^\d{4}-\d{2}-\d{2}$/.test(QS.de)){
+    /* link com data inicial: abre em período personalizado */
+    var pmc=document.getElementById("perMeu"); pmc.value="custom";
     DE=iso2i(QS.de); document.getElementById("de").value=i2iso(DE);
+    document.getElementById("fldDe").style.display="";
+    document.getElementById("fldAte").style.display="";
   }
   render();
   carregaGestao();
