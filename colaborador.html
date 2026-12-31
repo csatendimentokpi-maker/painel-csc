@@ -335,7 +335,7 @@ table.tb tr.eu td{background:#FFFBF0}
       <div class="mark">A</div>
       <div>
         <h1>Meu desempenho · CSC</h1>
-        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 14:29</span></p>
+        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 14:32</span></p>
       </div>
     </div>
     <a href="indicadores.html">Painel completo</a>
@@ -1437,7 +1437,7 @@ function celebraPeriodo(){
 }
 
 /* ---------- versão publicada (evita tela presa em cache) ---------- */
-var BUILD="31/12/2026 14:29";
+var BUILD="31/12/2026 14:32";
 function checaVersao(){
   fetch("versao.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
     var b=document.getElementById("novaVer");
@@ -1884,12 +1884,12 @@ function render(){
   function cardPesq(per,r,rp){
     var a=pesqMet(r), b=rp?pesqMet(rp):null;
     var rows=[
-      {l:"Participação",v:pct(a.part),m:"meta ≥ 50%",b:banda("part",a.part)},
+      {l:"Satisfação (Excelente)",v:pct(a.sat),m:"meta ≥ 80%",b:banda("exc",a.sat)},
       {l:"Bom",v:pct(a.bom),m:"máx. 15%",b:banda("bom",a.bom)},
       {l:"Precisa melhorar",v:pct(a.pm),m:"máx. 5%",b:banda("pm",a.pm)}
     ];
     var foot = a.env? num(a.resp)+" de "+num(a.env)+" pesquisas respondidas" : "Sem pesquisa enviada no período";
-    return cardHTML(per.rot,per.sub,pct(a.sat),"satisfação (Excelente)",rows,cmpPesq(a,b),foot,per.k);
+    return cardHTML(per.rot,per.sub,pct(a.part),"participação (meta ≥ 50%)",rows,cmpPesq(a,b),foot,per.k);
   }
   document.getElementById("cardsPesq").innerHTML = dados.map(function(o){return cardPesq(o.p,o.r,o.rp);}).join("");
 
