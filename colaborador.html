@@ -77,6 +77,12 @@ td b{font-weight:800}
 .leg{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.55}
 /* ranking */
 .rk{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#tRank td{vertical-align:middle}
+#tRank .grp{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:800}
+#tRank .pos{display:inline-block;min-width:34px;text-align:center;font-weight:800;color:#fff;background:var(--azul-esc);border-radius:7px;padding:2px 6px;font-size:12px}
+#tRank .pos.top{background:#0E7A4A}
+#tRank .pos.low{background:#B42318}
+#tRank .vv{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 .rk .it{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 11px}
 .rk .it .n{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:800}
 .rk .it .p{font-size:19px;font-weight:800;color:var(--azul-esc);margin:2px 0 1px;letter-spacing:-.02em}
@@ -192,8 +198,8 @@ details.gest[open] summary:before{transform:rotate(90deg)}
   </div>
 
   <div class="card" style="margin-bottom:16px">
-    <h2>Onde estou na equipe · mês</h2>
-    <div class="rk" id="rk"></div>
+    <h2>Onde estou na equipe</h2>
+    <div class="tw"><table id="tRank"></table></div>
     <div class="sub" style="margin-top:10px" id="rknota"></div>
   </div>
 
@@ -535,16 +541,52 @@ function render(){
   desenhaChart(serieChart(nome,P));
 
   /* ----- ranking mês ----- */
-  var eq=equipe(P.mes.i,P.mes.f);
-  var pns=posicao(nome,P.mes.i,P.mes.f,"ns"), pq=posicao(nome,P.mes.i,P.mes.f,"q"),
-      ptma=posicao(nome,P.mes.i,P.mes.f,"tma"), ptme=posicao(nome,P.mes.i,P.mes.f,"tme");
-  document.getElementById("rk").innerHTML=[
-    ["Volume",pq?pq.pos+"º":'—',pq?"de "+pq.tot+" colaboradores":"",num(rM.q)+" atendimentos"],
-    ["Nível de Serviço",pns?pns.pos+"º":'—',pns?"de "+pns.tot:"", "você "+pct(mm.ns)+" · equipe "+pct(eq.m.ns)],
-    ["TMA ajustado",ptma?ptma.pos+"º":'—',ptma?"de "+ptma.tot:"", "você "+fmt(mm.tma)+" · equipe "+fmt(eq.m.tma)],
-    ["TME",ptme?ptme.pos+"º":'—',ptme?"de "+ptme.tot:"", "você "+fmt(mm.tme)+" · equipe "+fmt(eq.m.tme)]
-  ].map(function(x){return '<div class="it"><div class="n">'+x[0]+'</div><div class="p">'+x[1]+'</div><div class="s">'+x[2]+'</div><div class="s">'+x[3]+'</div></div>';}).join("");
-  document.getElementById("rknota").textContent="Posição calculada entre os colaboradores do painel com pelo menos 5 atendimentos no mês. Volume e NS: quanto maior, melhor. TMA e TME: quanto menor, melhor.";
+  /* ----- onde estou na equipe: chat, telefonia e pesquisa ----- */
+  var somaChat=function(ini,fim){var t=novo();NOMES.forEach(function(n){var r=agrega(n,ini,fim);t.q+=r.q;t.te+=r.te;t.qe+=r.qe;t.a20+=r.a20;t.ta+=r.ta;t.tm+=r.tm;});return t;};
+  var somaT=function(ini,fim){var t=novo();NOMES.forEach(function(n){var r=agrega(n,ini,fim);t.tq+=r.tq;t.tat+=r.tat;t.ttma+=r.ttma;t.ttme+=r.ttme;t.tns+=r.tns;});return t;};
+  var somaP=function(ini,fim){var t={env:0,x:0,b:0,ru:0};NOMES.forEach(function(n){var r=agrega(n,ini,fim);t.env+=r.env;t.x+=r.x;t.b+=r.b;t.ru+=r.ru;});return t;};
+  function posDe(nome,ini,fim,get,inv){
+    var L=[],eu=null;
+    NOMES.forEach(function(n){var v=get(agrega(n,ini,fim));if(v===null||v===undefined||isNaN(v))return;L.push({n:n,v:v});if(n===nome)eu=v;});
+    if(eu===null)return null;
+    L.sort(function(a,b){return inv? a.v-b.v : b.v-a.v;});
+    return {pos:L.findIndex(function(x){return x.n===nome;})+1,tot:L.length};
+  }
+  var gQ=function(r){return r.q>=5?r.q:null;}, gNS=function(r){return r.q>=5?met(r).ns:null;},
+      gTMA=function(r){return r.q>=5?met(r).tma:null;}, gTME=function(r){return r.q>=5?met(r).tme:null;},
+      gTMIA=function(r){return r.q>=5?met(r).tmia:null;},
+      gTQ=function(r){return r.tq>=3?r.tq:null;}, gTNS=function(r){return r.tq>=3?metTalk(r).ns:null;},
+      gTTMA=function(r){return r.tq>=3?metTalk(r).tma:null;}, gTTME=function(r){return r.tq>=3?metTalk(r).tme:null;},
+      gPart=function(r){var a=pesqMet(r);return a.resp>=3?a.part:null;},
+      gSat=function(r){var a=pesqMet(r);return a.resp>=3?a.sat:null;};
+  var RANK=[
+    ["Chat / WhatsApp","Volume",gQ,num,false,function(t){return num(t.q);}],
+    ["Chat / WhatsApp","Nível de Serviço",gNS,pct,false,function(t){return pct(met(t).ns);}],
+    ["Chat / WhatsApp","TMA ajustado",gTMA,fmt,true,function(t){return fmt(met(t).tma);}],
+    ["Chat / WhatsApp","TME",gTME,fmt,true,function(t){return fmt(met(t).tme);}],
+    ["Chat / WhatsApp","TMIA",gTMIA,fmt,true,function(t){return fmt(met(t).tmia);}],
+    ["Telefonia (voz)","Chamadas atendidas",gTQ,num,false,function(t){return num(t.tq);}],
+    ["Telefonia (voz)","Nível de Serviço 30s",gTNS,pct,false,function(t){return pct(metTalk(t).ns);}],
+    ["Telefonia (voz)","TMA (voz)",gTTMA,fmt,true,function(t){return fmt(metTalk(t).tma);}],
+    ["Telefonia (voz)","TME (voz)",gTTME,fmt,true,function(t){return fmt(metTalk(t).tme);}],
+    ["Pesquisa de satisfação","Participação",gPart,pct,false,function(t){return pct(pesqMet(t).part);}],
+    ["Pesquisa de satisfação","Satisfação (Excelente)",gSat,pct,false,function(t){return pct(pesqMet(t).sat);}]
+  ];
+  var hR='<thead><tr><th>Indicador</th>'+PER.map(function(p){return '<th>'+p.rot+'</th>';}).join("")+'</tr></thead><tbody>';
+  var grupoAtual="";
+  RANK.forEach(function(it){
+    if(it[0]!==grupoAtual){grupoAtual=it[0];hR+='<tr><td colspan="'+(PER.length+1)+'" class="grp">'+grupoAtual+'</td></tr>';}
+    hR+='<tr><td>'+it[1]+'</td>'+PER.map(function(p){
+      var pos=posDe(nome,p.i,p.f,it[2],it[4]);
+      var agg = it[0]==="Telefonia (voz)"? somaT(p.i,p.f) : (it[0]==="Pesquisa de satisfação"? somaP(p.i,p.f) : somaChat(p.i,p.f));
+      var eqv = it[5](agg);
+      if(!pos)return '<td><span class="mut">—</span></td>';
+      var cls=pos.pos<=3?"top":(pos.pos>pos.tot-3?"low":"");
+      return '<td><span class="pos '+cls+'">'+pos.pos+'º</span><span class="vv">de '+pos.tot+' · equipe '+eqv+'</span></td>';
+    }).join("")+'</tr>';
+  });
+  document.getElementById("tRank").innerHTML=hR+'</tbody>';
+  document.getElementById("rknota").textContent="Posição entre os colaboradores do painel que tiveram produção no período (mínimo de 5 atendimentos no chat, 3 chamadas na voz e 3 respostas na pesquisa). Volume, NS, participação e satisfação: quanto maior, melhor. TMA, TME e TMIA: quanto menor, melhor.";
 
   /* ----- últimos dias ----- */
   var dd={};
