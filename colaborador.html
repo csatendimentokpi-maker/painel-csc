@@ -31,6 +31,22 @@ select{min-width:190px;font-weight:700;color:var(--azul-esc)}
 input[type=date]{min-width:150px}
 select:focus,input[type=date]:focus{outline:none;border-color:var(--azul);box-shadow:0 0 0 3px rgba(41,98,172,.12)}
 .bar .hint{margin-left:auto;font-size:11.5px;color:var(--muted);max-width:330px}
+/* IA - meu desenvolvimento */
+.iahead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.ialead{font-size:13px;color:#3b4656;margin:2px 0 12px}
+.iafrente{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--soft)}
+.iafrente h3{font-size:13px;margin:0 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:3px 9px}
+.chip.ok{background:#E6F6EE;color:#0E7A4A}
+.chip.warn{background:#FFF3DC;color:#8a5a00}
+.chip.bad{background:#FDECEA;color:#B42318}
+.chip.mut{background:#EEF2F8;color:#5b6472}
+.iafrente p{margin:6px 0;font-size:12.5px;line-height:1.55;color:#3b4453}
+.iafrente .dir{background:#fff;border-left:3px solid var(--azul);padding:8px 11px;border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.55}
+.iaper{font-size:11.5px;color:var(--muted);margin-top:7px;line-height:1.5}
+.iaper b{color:#3b4653}
+.iafoco{background:linear-gradient(90deg,#F4F8FE,#fff);border:1px solid #d9e6fa;border-radius:12px;padding:12px 14px;font-size:12.8px;line-height:1.6;margin-top:4px}
+.iafoco b{color:var(--azul-esc)}
 /* resumo em frase */
 .frase{background:#fff;border:1px solid var(--line);border-left:4px solid var(--amarelo);border-radius:10px;padding:11px 14px;font-size:13px;color:#3b4656;margin-bottom:16px}
 .frase b{color:var(--azul-esc)}
@@ -162,6 +178,17 @@ details.gest[open] summary:before{transform:rotate(90deg)}
   <div id="novosAg"></div>
 
   <div class="frase" id="frase"></div>
+
+  <div class="card" id="iaCard" style="margin-bottom:18px">
+    <div class="iahead">
+      <h2>IA — Meu desenvolvimento</h2>
+      <span class="sub">Análise automática de dia, semana e mês · atualiza com os filtros</span>
+    </div>
+    <div class="ialead" id="iaLead"></div>
+    <div id="iaFrentes"></div>
+    <div class="iafoco" id="iaFoco"></div>
+    <div class="leg">A análise usa somente os dados desta página e as metas oficiais do CSC. Sem dados suficientes no período, a frente não é avaliada como baixo desempenho.</div>
+  </div>
 
   <div class="sec-title">Atendimentos (chat)</div>
   <div class="grid p3" id="cards" style="margin-bottom:18px"></div>
@@ -369,6 +396,241 @@ function transf(nome,ini,fim){
   return o;
 }
 
+/* ---------- IA: análise de desenvolvimento ---------- */
+var DICA={
+ ns:"Fique disponível logo depois de finalizar um atendimento e evite deixar conversas abertas sem interação. O nível de serviço mede quantos clientes são atendidos em até 20 segundos.",
+ tme:"Confirme sua disponibilidade antes de sair da pausa e reduza o intervalo entre finalizar um atendimento e assumir o próximo. O TME é o tempo que o cliente espera na fila.",
+ tma:"Revise as etapas que mais consomem tempo nos seus atendimentos e apoie-se nos procedimentos e nas respostas padrão. O TMA cai quando o caminho até a solução fica mais direto.",
+ tmia:"Priorize a primeira interação, acompanhe os atendimentos simultâneos e organize os retornos. O TMIA melhora quando a conversa fica objetiva, sem perder a qualidade e a resolutividade.",
+ tns:"Mantenha o ramal disponível e evite pausas nos horários de pico. O nível de serviço da voz conta as chamadas atendidas em até 30 segundos.",
+ ttma:"Confirme os dados do cliente no início da ligação, vá direto ao ponto e registre a solução durante a conversa para encurtar o TMA da voz.",
+ ttme:"Esteja com o ramal livre e pronto antes do horário de pico, para que as chamadas não esperem na fila.",
+ part:"Ao encerrar, lembre o cliente de responder a pesquisa. A participação depende de quantas pesquisas voltam respondidas.",
+ exc:"Confirme com o cliente se o problema foi resolvido antes de encerrar e resuma o que foi feito. A satisfação é medida somente pelas avaliações Excelente.",
+ bom:"Transforme as avaliações Bom em Excelente: confirme a resolução, explique o próximo passo e acompanhe o retorno do cliente.",
+ pm:"Reveja os atendimentos com avaliação ruim: escute o cliente até o fim, confirme o entendimento e valide a solução antes de encerrar."
+};
+var IA_POOL={
+ meta:["Excelente trabalho! 🎉","Resultado consistente, siga assim. 👏","Esse é o padrão que faz diferença na vida do cliente. 🎯","Continue nesse ritmo! 🚀"],
+ metaIntro:[
+  "Parabéns, {n}! Você fechou {a} {f} com todos os indicadores dentro da meta.",
+  "Mandou bem, {n}! {A} {f} fechou com {ok} de {n2} indicadores na meta.",
+  "Bom resultado, {n}: {a} {f} terminou o período com tudo dentro da meta."
+ ],
+ parcialIntro:[
+  "Você está com {ok} de {n2} indicadores dentro da meta {na} {f}.",
+  "{Na} {f}, {ok} de {n2} indicadores já estão na meta.",
+  "{A} {f} está com {ok} de {n2} indicadores na meta neste período."
+ ],
+ foraIntro:[
+  "Nenhum indicador {da} {f} fechou a meta neste período, mas isso é ponto de partida, não de chegada.",
+  "{A} {f} ainda não teve indicador dentro da meta neste período. Vamos por partes.",
+  "Neste período {a} {f} não fechou nenhum indicador na meta. Pequenos ajustes já movem esse resultado."
+ ]
+};
+var IA_ART={talk:{a:"a",A:"A",na:"na",da:"da"},chat:{a:"o",A:"O",na:"no",da:"do"},pesq:{a:"a",A:"A",na:"na",da:"da"}};
+var IA_SUB={chat:"atendimentos no chat",talk:"chamadas na voz",pesq:"respostas de pesquisa"};
+function iaSeed(t){var h=0;for(var i=0;i<t.length;i++){h=(h*31+t.charCodeAt(i))|0;}return Math.abs(h);}
+function iaPick(arr,t){return arr[iaSeed(t)%arr.length];}
+function iaTpl(t,map){return t.replace(/\{(\w+)\}/g,function(_,k){return map[k]!==undefined?map[k]:"";});}
+
+function frenteEstado(nome,ini,fim,f){
+  var r=agrega(nome,ini,fim), itens=[];
+  if(f==="chat"){
+    if(r.q<5)return null;
+    var m=met(r);
+    itens=[
+      {k:"ns",l:"Nível de Serviço",v:m.ns,txt:pct(m.ns),meta:META.ns,mtxt:"meta "+META.ns+"%",b:banda("ns",m.ns),inv:false},
+      {k:"tme",l:"TME",v:m.tme,txt:fmt(m.tme),meta:META.tme,mtxt:"meta "+fmt(META.tme),b:banda("tme",m.tme),inv:true},
+      {k:"tma",l:"TMA ajustado",v:m.tma,txt:fmt(m.tma),meta:META.tma,mtxt:"meta "+fmt(META.tma),b:banda("tma",m.tma),inv:true},
+      {k:"tmia",l:"TMIA",v:m.tmia,txt:fmt(m.tmia),meta:META.tmia,mtxt:"meta "+fmt(META.tmia),b:banda("tmia",m.tmia),inv:true}
+    ];
+  } else if(f==="talk"){
+    if(r.tq<3)return null;
+    var t=metTalk(r);
+    itens=[
+      {k:"tns",l:"Nível de Serviço 30s",v:t.ns,txt:pct(t.ns),meta:META.tns,mtxt:"meta "+META.tns+"%",b:banda("tns",t.ns),inv:false},
+      {k:"ttma",l:"TMA (voz)",v:t.tma,txt:fmt(t.tma),meta:META.ttma,mtxt:"meta "+fmt(META.ttma),b:banda("ttma",t.tma),inv:true},
+      {k:"ttme",l:"TME (voz)",v:t.tme,txt:fmt(t.tme),meta:META.ttme,mtxt:"meta "+fmt(META.ttme),b:banda("ttme",t.tme),inv:true}
+    ];
+  } else {
+    var a=pesqMet(r);
+    if(a.resp<3)return null;
+    itens=[
+      {k:"part",l:"Participação",v:a.part,txt:pct(a.part),meta:50,mtxt:"meta 50%",b:banda("part",a.part),inv:false},
+      {k:"exc",l:"Satisfação (Excelente)",v:a.sat,txt:pct(a.sat),meta:80,mtxt:"meta 80%",b:banda("exc",a.sat),inv:false},
+      {k:"bom",l:"Bom",v:a.bom,txt:pct(a.bom),meta:15,mtxt:"máx. 15%",b:banda("bom",a.bom),inv:true},
+      {k:"pm",l:"Precisa melhorar",v:a.pm,txt:pct(a.pm),meta:5,mtxt:"máx. 5%",b:banda("pm",a.pm),inv:true}
+    ];
+  }
+  itens.forEach(function(i){ i.dev=(i.meta&&i.v!==null&&!isNaN(i.v))? (i.inv? (i.v-i.meta)/i.meta : (i.meta-i.v)/i.meta) : 0; });
+  var ok=itens.filter(function(i){return i.b==="ok";}).length;
+  var pior=null, melhor=null;
+  itens.forEach(function(i){
+    if(!pior||i.dev>pior.dev)pior=i;
+    if(i.b==="ok"&&(!melhor||i.dev<melhor.dev))melhor=i;
+  });
+  return {r:r,itens:itens,ok:ok,n:itens.length,pior:pior,melhor:melhor,
+          estado: ok===itens.length?"meta":(ok>0?"parcial":"fora")};
+}
+function iaLista(itens){
+  var L=itens.map(function(i){return i.l+" em "+i.txt;});
+  if(L.length===1)return L[0];
+  return L.slice(0,-1).join(", ")+" e "+L[L.length-1];
+}
+function iaEvolucao(st,stp){
+  if(!st||!stp)return null;
+  var best=null;
+  st.itens.forEach(function(i){
+    var j=null;
+    stp.itens.forEach(function(x){if(x.k===i.k)j=x;});
+    if(!j||j.v===null||i.v===null)return;
+    var d=j.dev-i.dev;   /* positivo = melhorou */
+    if(d>0.02&&(!best||d>best.d))best={d:d,i:i,j:j};
+  });
+  return best;
+}
+function iaPeriodoTxt(p){
+  if(p.k==="dia")return "no dia";
+  if(p.k==="sem")return "na semana";
+  if(p.k==="mes")return "no mês";
+  return "no período";
+}
+function iaFrente(nome,f,rot,P){
+  var stD=frenteEstado(nome,P.dia.i,P.dia.f,f),
+      stS=frenteEstado(nome,P.sem.i,P.sem.f,f),
+      stM=frenteEstado(nome,P.mes.i,P.mes.f,f),
+      stP=frenteEstado(nome,P.dia.prev.i,P.dia.prev.f,f);
+  var chip,cls,corpo="";
+  var mapa={chat:"chat",talk:"telefonia",pesq:"pesquisa de satisfação"};
+  var fr=mapa[f], seed=nome+f+REF, art=IA_ART[f];
+  var ART={a:art.a,A:art.A,na:art.na,Na:art.na.charAt(0).toUpperCase()+art.na.slice(1),da:art.da};
+  if(!stD){
+    chip="Sem dados suficientes"; cls="mut";
+    corpo="<p>Ainda não há "+IA_SUB[f]+" em quantidade suficiente no dia para avaliar. Isso não significa baixo desempenho: é ausência de base para comparar.</p>";
+  } else if(stD.estado==="meta"){
+    chip="Meta atingida"; cls="ok";
+    var intro=iaTpl(iaPick(IA_POOL.metaIntro,seed),{n:nome,f:fr,ok:stD.ok,n2:stD.n,a:ART.a,A:ART.A,na:ART.na,Na:ART.Na,da:ART.da});
+    var det=stD.melhor? " Seu destaque é "+stD.melhor.l+" em "+stD.melhor.txt+" ("+stD.melhor.mtxt+")." : "";
+    corpo="<p>"+intro+det+" "+iaPick(IA_POOL.meta,seed)+"</p>";
+  } else if(stD.estado==="parcial"){
+    chip="Oportunidade de melhoria"; cls="warn";
+    var okItens=stD.itens.filter(function(i){return i.b==="ok";});
+    var intro2=iaTpl(iaPick(IA_POOL.parcialIntro,seed),{n:nome,f:fr,ok:stD.ok,n2:stD.n,a:ART.a,A:ART.A,na:ART.na,Na:ART.Na,da:ART.da});
+    var txtOk=okItens.length? " Já estão na meta: "+iaLista(okItens)+"." : "";
+    var txtPior=stD.pior? " Seu principal ponto de atenção hoje é o "+stD.pior.l+", em "+stD.pior.txt+" contra "+stD.pior.mtxt+"." : "";
+    corpo="<p>"+intro2+txtOk+txtPior+"</p>";
+    if(stD.pior&&DICA[stD.pior.k]) corpo+='<div class="dir"><b>Direcionamento:</b> '+DICA[stD.pior.k]+'</div>';
+  } else {
+    chip="Oportunidade de melhoria"; cls="bad";
+    var intro3=iaTpl(iaPick(IA_POOL.foraIntro,seed),{n:nome,f:fr,ok:stD.ok,n2:stD.n,a:ART.a,A:ART.A,na:ART.na,Na:ART.Na,da:ART.da});
+    var txtPior2=stD.pior? " O ponto de maior atenção é o "+stD.pior.l+", em "+stD.pior.txt+" contra "+stD.pior.mtxt+"." : "";
+    corpo="<p>"+intro3+txtPior2+"</p>";
+    if(stD.pior&&DICA[stD.pior.k]) corpo+='<div class="dir"><b>Direcionamento:</b> '+DICA[stD.pior.k]+'</div>';
+  }
+  /* evolução contra o dia anterior */
+  var ev=iaEvolucao(stD,stP);
+  if(ev&&stD){
+    var bom = ev.i.inv? (ev.i.v<ev.j.v) : (ev.i.v>ev.j.v);
+    if(bom){
+      var extra = (stD.estado==="meta")? "É evolução com resultado." : "Reconhecer esse movimento é importante, mesmo que a meta ainda não tenha sido fechada.";
+      corpo+="<p>Evolução: você melhorou "+ev.i.l+" em relação ao dia anterior, de "+ev.j.txt+" para "+ev.i.txt+". "+extra+"</p>";
+    }
+  }
+  /* linha de semana e mês */
+  function linha(rot2,st,p){
+    if(!st)return rot2+": sem base suficiente";
+    var andando = (REF<p.f);
+    return rot2+": <b>"+st.ok+" de "+st.n+"</b> na meta"+(andando?" (em andamento)":"");
+  }
+  corpo+='<div class="iaper">'+linha("Semana",stS,P.sem)+' · '+linha("Mês",stM,P.mes)+'</div>';
+  return {html:'<div class="iafrente"><h3>'+rot+' <span class="chip '+cls+'">'+chip+'</span></h3>'+corpo+'</div>',
+          stD:stD, stS:stS, stM:stM};
+}
+
+function renderIA(nome,P){
+  var lead=document.getElementById("iaLead"), box=document.getElementById("iaFrentes"), foco=document.getElementById("iaFoco");
+  if(!lead||!box||!foco)return;
+  lead.innerHTML="<b>"+nome+"</b>, confira sua análise de desempenho. Ela considera o dia, a semana e o mês e é recalculada a cada mudança de filtro.";
+  var fr=[
+    iaFrente(nome,"talk","📞 Telefonia",P),
+    iaFrente(nome,"chat","💬 Chat / WhatsApp",P),
+    iaFrente(nome,"pesq","⭐ Pesquisa de satisfação",P)
+  ];
+  box.innerHTML=fr.map(function(x){return x.html;}).join("");
+
+  /* foco de desenvolvimento */
+  var okF=[], atn=[], semd=[];
+  var nomes={talk:"telefonia",chat:"chat",pesq:"pesquisa"};
+  fr.forEach(function(x,i){
+    var k=["talk","chat","pesq"][i];
+    if(!x.stD){semd.push(nomes[k]);return;}
+    if(x.stD.estado==="meta")okF.push({k:k,st:x.stD});
+    else atn.push({k:k,st:x.stD});
+  });
+  var partes=[];
+  if(okF.length){
+    partes.push("<b>Sustentar</b> o bom resultado em "+okF.map(function(o){return nomes[o.k];}).join(" e ")+", mantendo o padrão que você já construiu.");
+  }
+  if(atn.length){
+    atn.sort(function(a,b){return b.st.pior.dev-a.st.pior.dev;});
+    var a=atn[0];
+    partes.push("<b>Direcionar atenção</b> para "+a.st.pior.l+" ("+nomes[a.k]+"), que hoje está em "+a.st.pior.txt+" contra "+a.st.pior.mtxt+".");
+  }
+  if(semd.length)partes.push("A "+semd.join(" e a ")+" ainda não tem base suficiente no dia para ser avaliada.");
+  if(!partes.length)partes.push("Siga observando seus indicadores: com mais atendimentos no dia a análise fica mais completa.");
+  foco.innerHTML='<b>🎯 Seu foco de desenvolvimento</b><br>'+partes.join(" ")+
+    " Transforme pequenas melhorias diárias em resultados consistentes, sem trocar qualidade por velocidade.";
+}
+
+/* ---------- confetes nos blocos do dia com meta batida ---------- */
+function confete(box){
+  if(!box)return;
+  var cv=document.createElement("canvas");
+  cv.style.cssText="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;border-radius:12px";
+  if(getComputedStyle(box).position==="static")box.style.position="relative";
+  box.appendChild(cv);
+  var r=box.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  if(!r.width||!r.height){cv.remove();return;}
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  var ctx=cv.getContext("2d"); ctx.scale(dpr,dpr);
+  var cores=["#1E5FBF","#13478D","#FDB92E","#FFD066","#FFFFFF"];
+  var N=Math.max(26,Math.min(70,Math.round(r.width/6))), P=[];
+  for(var i=0;i<N;i++){
+    P.push({x:r.width*(0.10+0.80*Math.random()), y:-8-Math.random()*18,
+      vx:(Math.random()-0.5)*1.6, vy:1.8+Math.random()*2.2,
+      w:3+Math.random()*4, h:5+Math.random()*5,
+      a:Math.random()*Math.PI, va:(Math.random()-0.5)*0.22,
+      c:cores[Math.floor(Math.random()*cores.length)]});
+  }
+  var t0=null, DUR=2000;
+  function frame(t){
+    if(t0===null)t0=t;
+    var el=t-t0;
+    ctx.clearRect(0,0,r.width,r.height);
+    P.forEach(function(p){
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.025; p.a+=p.va;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a);
+      ctx.globalAlpha= el>DUR-400? Math.max(0,(DUR-el)/400) : 1;
+      if(p.c==="#FFFFFF"){ctx.strokeStyle="rgba(30,95,191,.40)";ctx.lineWidth=1;}
+      ctx.fillStyle=p.c;
+      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      if(p.c==="#FFFFFF")ctx.strokeRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.restore();
+    });
+    if(el<DUR)requestAnimationFrame(frame); else cv.remove();
+  }
+  requestAnimationFrame(frame);
+}
+function celebraDia(){
+  [["cards","chat"],["cardsTalk","talk"],["cardsPesq","pesq"]].forEach(function(a){
+    var box=document.getElementById(a[0]); if(!box)return;
+    var card=box.querySelector(".pcard"); if(!card)return;
+    var st=frenteEstado(SEL,REF,REF,a[1]);
+    if(st&&st.estado==="meta")confete(card);
+  });
+}
+
 /* ---------- render ---------- */
 var SEL=null, REF=null, DE=null, CHK="ns", CHART=null;
 
@@ -512,6 +774,9 @@ function render(){
   else if(!fora.length){ fr="No mês você está com <b>os 4 indicadores dentro da meta</b>. Segue nesse ritmo."; }
   else { fr="No mês você está com <b>"+na+" de 4 indicadores dentro da meta</b>. Ponto de atenção: <b>"+fora.join(", ")+"</b>."; }
   document.getElementById("frase").innerHTML=fr;
+
+  /* ----- IA: meu desenvolvimento ----- */
+  renderIA(nome,P);
 
   /* ----- pausa e log (tempos em hh:mm:ss) ----- */
   var e=ESC[nome]||{};
@@ -895,6 +1160,7 @@ function inicia(){
     SEL=this.value;
     try{localStorage.setItem("csc_colab_nome",SEL);}catch(e){}
     render();
+    setTimeout(celebraDia,320);
   });
   document.getElementById("ref").addEventListener("change",function(){
     var v=this.value; if(!v)return;
@@ -911,6 +1177,7 @@ function inicia(){
     render();
   });
   render();
+  setTimeout(celebraDia,600);
   carregaGestao();
 }
 inicia();
