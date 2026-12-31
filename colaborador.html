@@ -55,9 +55,9 @@ select:focus,input[type=date]:focus{outline:none;border-color:var(--azul);box-sh
 @media(min-width:1100px){.eqgrid{grid-template-columns:1fr 1fr}}
 .eqnota{background:#FFF8E8;border:1px solid #F2DFAE;border-radius:10px;padding:10px 12px;font-size:12px;color:#6b5320;margin-bottom:14px}
 /* celebração de meta atingida */
-.pcard.celebrando{overflow:hidden}
+.pcard.celebrando{overflow:visible}
 .cf-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;border-radius:12px}
-.cf-msg{position:absolute;left:9px;right:9px;bottom:8px;z-index:7;pointer-events:none;text-align:center;
+.cf-msg{position:relative;margin-top:10px;z-index:7;pointer-events:none;text-align:center;
   padding:7px 10px;border-radius:10px;border:1px solid rgba(227,234,244,.9);
   background:rgba(255,255,255,.90);backdrop-filter:blur(3px);box-shadow:0 10px 24px rgba(19,71,141,.16);
   opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
@@ -67,7 +67,7 @@ select:focus,input[type=date]:focus{outline:none;border-color:var(--azul);box-sh
 .cf-msg .cfm{font-weight:800;color:#0E7A4A;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;margin-top:1px;line-height:1.25}
 .cf-msg .cfd{font-size:10px;color:#5b6673;margin-top:2px;line-height:1.25}
 .cf-msg .cfl{font-size:10.5px;color:#3b4654;margin-top:3px;line-height:1.3}
-.cf-mao{position:absolute;bottom:0;z-index:8;font-size:30px;line-height:1;pointer-events:none;
+.cf-mao{position:absolute;bottom:var(--cfh,0px);z-index:8;font-size:30px;line-height:1;pointer-events:none;
   opacity:0;filter:drop-shadow(0 4px 7px rgba(19,71,141,.28));
   transition:opacity .45s ease,transform .55s cubic-bezier(.2,.9,.3,1.5)}
 .cf-mao.esq{left:-4px;transform:scale(.4) rotate(-30deg);transform-origin:60% 90%}
@@ -106,7 +106,7 @@ select:focus,input[type=date]:focus{outline:none;border-color:var(--azul);box-sh
 .cf-ov-mao.esq.on{opacity:1;transform:scale(1) rotate(-8deg);animation:cfPulsoE 1.3s ease-in-out .55s infinite}
 .cf-ov-mao.dir.on{opacity:1;transform:scale(1) rotate(8deg);animation:cfPulsoD 1.3s ease-in-out .55s infinite}
 .cf-ov-mao.saindo{opacity:0;transform:scale(.85);animation:none}
-@media(max-width:760px){.cf-ov-card .ov2{font-size:20px}.cf-ov-mao{font-size:36px;bottom:3vh}}
+@media(max-width:760px){.cf-ov-card .ov2{font-size:20px}.cf-ov-mao{font-size:36px;bottom:3vh}.cf-ov-card .ovarb{right:4px;top:-14px}}
 
 /* IA - meu desenvolvimento */
 .iahead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
@@ -148,7 +148,7 @@ select:focus,input[type=date]:focus{outline:none;border-color:var(--azul);box-sh
 .big span{font-size:11.5px;color:var(--muted)}
 .kv{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
 .kv li{display:flex;align-items:center;gap:6px;font-size:12.5px}
-.kv .lbl{color:var(--muted);flex:1;white-space:nowrap}
+.kv .lbl{color:var(--muted);flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .kv b{font-variant-numeric:tabular-nums;font-weight:800;color:var(--text)}
 .kv .mt{font-size:10.5px;color:#9aa4b2;white-space:nowrap}
 b.ok,.ok{color:var(--ok)} b.warn,.warn{color:var(--warn)} b.bad,.bad{color:var(--bad)} b.mut,.mut{color:#8b95a3}
@@ -1274,7 +1274,7 @@ function cfCancela(){
   CF_GRUPOS.forEach(function(g){
     (g.timers||[]).forEach(function(t){clearTimeout(t);});
     (g.nodes||[]).forEach(function(n){ if(n&&n.parentNode)n.parentNode.removeChild(n); });
-    if(g.card)g.card.classList.remove("celebrando");
+    if(g.card){ g.card.classList.remove("celebrando"); g.card.style.minHeight=""; g.card.style.paddingBottom=""; g.card.style.removeProperty("--cfh"); }
   });
   CF_GRUPOS=[];
   var ov=document.getElementById("cfOverlay");
@@ -1344,6 +1344,9 @@ function cfCard(card,frente,st,per){
   var g={card:card,nodes:[cv,msg,mE,mD],timers:[]};
   CF_GRUPOS.push(g);
   cfCanvas(cv,W,H,15000);
+  /* a mensagem entra no fluxo do card; a altura do card cresce o necessário */
+  var altMsg=Math.round(msg.offsetHeight||72);
+  card.style.setProperty("--cfh",(altMsg+12)+"px");
   g.timers.push(setTimeout(function(){ if(msg.parentNode)msg.classList.add("on"); },120));
   g.timers.push(setTimeout(function(){ if(mE.parentNode){mE.classList.add("on");mD.classList.add("on");} },5000));
   g.timers.push(setTimeout(function(){
@@ -1352,6 +1355,7 @@ function cfCard(card,frente,st,per){
   g.timers.push(setTimeout(function(){
     g.nodes.forEach(function(n){ if(n&&n.parentNode)n.parentNode.removeChild(n); });
     card.classList.remove("celebrando");
+    card.style.minHeight=""; card.style.paddingBottom=""; card.style.removeProperty("--cfh");
   },15400));
 }
 
