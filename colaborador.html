@@ -162,16 +162,10 @@ details.gest[open] summary:before{transform:rotate(90deg)}
 
   <div class="card" style="margin-bottom:18px">
     <h2>Transferências</h2>
-    <div class="tw"><table id="tTransf"></table></div>
-    <div class="trgrid" style="margin-top:12px">
-      <div>
-        <div class="sub" style="font-weight:700;margin-bottom:6px">Para onde foram</div>
-        <div class="bars" id="trTipo"></div>
-      </div>
-      <div>
-        <div class="sub" style="font-weight:700;margin-bottom:6px">IDs mais usados (motivo da transferência)</div>
-        <div class="bars" id="trMot"></div>
-      </div>
+    <div class="grid p3" id="cardsTransf"></div>
+    <div style="margin-top:14px">
+      <div class="sub" style="font-weight:700;margin-bottom:6px">IDs mais usados (motivo da transferência) · <span id="trBase"></span></div>
+      <div class="bars" id="trMot"></div>
     </div>
     <div class="leg">Mesma fila = transferência dentro da própria fila (INTRASERVICO). Outra fila = encaminhamento para outro setor (INTERSERVICO). O motivo vem escrito no campo Observação da transferência; <b>sem ID</b> = não preenchido e <b>fora do padrão</b> = texto livre.</div>
   </div>
@@ -418,7 +412,7 @@ function render(){
     return {p:p, r:agrega(nome,p.i,p.f), rp:(p.prev? agrega(nome,p.prev.i,p.prev.f) : null)};
   });
   var cls="grid "+(PER.length>3?"p4":"p3");
-  ["cards","cardsTalk","cardsPesq"].forEach(function(id){var el=document.getElementById(id);if(el)el.className=cls;});
+  ["cards","cardsTalk","cardsPesq","cardsTransf"].forEach(function(id){var el=document.getElementById(id);if(el)el.className=cls;});
 
   /* ----- cards do chat ----- */
   function cardChat(per,r,rp,pos){
@@ -465,12 +459,30 @@ function render(){
 
   /* ----- transferências ----- */
   var TR=dados.map(function(o){return transf(nome,o.p.i,o.p.f);});
-  tabelaPeriodos("tTransf",PER,[
-    ["Transferências",TR.map(function(t){return '<b>'+num(t.n)+'</b>';})],
-    ["% do volume",TR.map(function(t,ix){var q=dados[ix].r.q;return q? '<b class="'+(t.n/q*100<=10?"ok":(t.n/q*100<=20?"warn":"bad"))+'">'+pct(t.n/q*100)+'</b>' : '<span class="mut">—</span>';})],
-    ["Mesma fila",TR.map(function(t){return num(t.intra);})],
-    ["Outra fila",TR.map(function(t){return num(t.inter);})]
-  ]);
+  function bandaTransf(p){return p===null?"mut":(p<=10?"ok":(p<=20?"warn":"bad"));}
+  function cardTransf(per,r,rp,t,tp){
+    var pv = r.q? t.n/r.q*100 : null;
+    var pvp= (rp&&rp.q)? tp.n/rp.q*100 : null;
+    var rows=[
+      {l:"% do volume",v:pct(pv),m:"sem meta",b:bandaTransf(pv)},
+      {l:"Mesma fila",v:num(t.intra),m:t.n?pct(t.intra/t.n*100,0):"",b:"mut"},
+      {l:"Outra fila",v:num(t.inter),m:t.n?pct(t.inter/t.n*100,0):"",b:"mut"}
+    ];
+    var cmp="sem período anterior para comparar";
+    if(rp){
+      var a=cmpLinha(t.n,tp.n,true,"n"), b=cmpLinha(pv,pvp,true,"p");
+      var partes=[]; if(a)partes.push("transferências "+a); if(b)partes.push("% do volume "+b);
+      cmp = partes.length? "vs período anterior: "+partes.join(" · ") : "sem base comparável";
+    }
+    var mot="", top=null;
+    Object.keys(t.mot).forEach(function(k){ if(!top||t.mot[k]>t.mot[top])top=k; });
+    if(top!==null && t.n) mot="Motivo mais usado: "+escTxt(motivoTxt(+top))+" ("+num(t.mot[top])+")";
+    else mot="Sem transferências no período";
+    return cardHTML(per.rot,per.sub,num(t.n),"transferências",rows,cmp,mot);
+  }
+  document.getElementById("cardsTransf").innerHTML = dados.map(function(o,ix){
+    return cardTransf(o.p,o.r,o.rp,TR[ix],(o.rp? transf(nome,o.p.prev.i,o.p.prev.f):null));
+  }).join("");
   var refT=TR[TR.length-1], perT=PER[PER.length-1];
   function barras(obj,total,vazio){
     var ks=Object.keys(obj).map(Number).sort(function(a,b){return obj[b]-obj[a];});
@@ -481,14 +493,8 @@ function render(){
              '<div class="btrack"><div class="bfill'+(k===0?" g":"")+'" style="width:'+(obj[k]/mx*100).toFixed(1)+'%"></div></div></div>';
     }).join("");
   }
+  document.getElementById("trBase").textContent = perT.rot+" · "+perT.sub;
   document.getElementById("trMot").innerHTML = barras(refT.mot,refT.n,"Sem transferências em "+perT.sub.toLowerCase()+".");
-  document.getElementById("trTipo").innerHTML = refT.n?
-    ('<div class="brow"><div class="l"><span>Mesma fila (INTRASERVICO)</span><b>'+num(refT.intra)+' · '+pct(refT.intra/refT.n*100,0)+'</b></div>'+
-     '<div class="btrack"><div class="bfill" style="width:'+(refT.intra/refT.n*100).toFixed(1)+'%"></div></div></div>'+
-     '<div class="brow"><div class="l"><span>Outra fila (INTERSERVICO)</span><b>'+num(refT.inter)+' · '+pct(refT.inter/refT.n*100,0)+'</b></div>'+
-     '<div class="btrack"><div class="bfill" style="width:'+(refT.inter/refT.n*100).toFixed(1)+'%"></div></div></div>'+
-     '<div class="sub" style="margin-top:8px">Base: <b>'+perT.rot+'</b> ('+perT.sub+') · '+num(refT.n)+' transferências</div>')
-    : '<div class="mut">Sem transferências em '+perT.sub.toLowerCase()+'.</div>';
 
   /* ----- frase de resumo (mês) ----- */
   var rM=agrega(nome,P.mes.i,P.mes.f), mm=met(rM), na=0, fora=[];
