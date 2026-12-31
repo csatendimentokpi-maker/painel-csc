@@ -712,7 +712,7 @@ function bandaInd(k,v,mv){
   /* compara com o MESMO numero exibido na tela (percentual com 1 casa, tempo ao
      segundo): assim 00:01:30 contra meta 00:01:30 conta como dentro da meta */
   v=(k==="part"||k==="exc"||k==="bom"||k==="pm"||k==="ns"||k==="transf")?Math.round(v*10)/10:Math.round(v);
-  if(k==="part"){ if(v>=50) return "ok"; if(v>=45) return "warn"; return "bad"; }
+  if(k==="part"){ if(v>=50) return "ok"; if(v>=35) return "warn"; return "bad"; }
   if(k==="exc"){ if(v>=80) return "ok"; if(v>=75) return "warn"; return "bad"; }
   if(k==="bom"){ if(v<=15) return "ok"; if(v<=20) return "warn"; return "bad"; }
   if(k==="pm"){ if(v<=5) return "ok"; if(v<=10) return "warn"; return "bad"; }
