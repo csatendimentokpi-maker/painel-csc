@@ -532,6 +532,7 @@ th.sortable:hover{color:var(--azul)}
 
   <section class="tab" id="tab-ia">
     <div id="novoUsuario"></div>
+    <div id="novasDescobertas"></div>
     <div class="card ia" id="analise"></div>
     <div style="margin-top:16px">
       <div class="head"><h2>Todos os alertas do período <small id="alCount"></small></h2></div>
@@ -558,7 +559,7 @@ const EQUIPES = {
 };
 const MOTIVOS = {1:"Pausa: lanche ou almoço",2:"Treinamento, reunião ou tarefa administrativa",3:"Atendimento presencial (recepção)",4:"Encerramento de turno",5:"Demanda que depende de setor específico",6:"Cliente veio pelo fluxo incorreto",7:"Atendimento preso no fluxo",8:"Cliente deseja falar com agente específico",0:"Sem ID registrado",99:"Fora do padrão"};
 const FIL = {de:"2026-10-01", ate:"2026-10-30", preset:"mes", setor:"todos", equipe:"todas", turno:"todos", fila:"todas", canal:"todos", agente:"todos"};
-let NU = [], D = null, DP = null, agSort = {k:"q", dir:-1}, charts = {};
+let NU = [], DESC = [], D = null, DP = null, agSort = {k:"q", dir:-1}, charts = {};
 
 /* ---------- utilidades ---------- */
 function fmt(s){ if(s===null||s===undefined||isNaN(s)) return "-"; s=Math.round(s); const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),x=s%60; return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(x).padStart(2,"0"); }
@@ -923,6 +924,18 @@ function gerarAlertas(D0,DP0){
     hip:"Recorte curto ou dia sem operação.", acao:"Interpretar com cautela e ampliar o período para decisões de gestão.",
     resp:"Análise", st:"Acompanhamento"});
   return out;
+}
+async function decideDesc(id,status,btn){
+  const msg=btn.parentElement.querySelector(".msg");
+  msg.textContent="gravando\u2026";
+  try{
+    const r=await fetch(SB_URL+"/rest/v1/csc_descoberta?id=eq."+id,{method:"PATCH",
+      headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=representation"},
+      body:JSON.stringify({status:status,decisao_em:new Date().toISOString(),decisao_por:"gestao"})});
+    if(!r.ok) throw new Error(await r.text());
+    DESC=DESC.map(function(x){ return x.id===id? Object.assign({},x,{status:status}) : x; });
+    aplicar();
+  }catch(e){ msg.textContent="falha ao gravar"; }
 }
 async function decideNU(agente,status,btn){
   const msg=btn.parentElement.querySelector(".msg");
@@ -1899,7 +1912,23 @@ function barsHtml(items,dec){
 }
 
 /* ---------- inteligência IA ---------- */
+function renderDescobertas(){
+  const pend=DESC.filter(function(x){return x.status==="pendente";});
+  document.getElementById("novasDescobertas").innerHTML = pend.length?
+    '<div class="alertfull" style="border-left-color:#2B6CB0;margin-bottom:14px"><div class="ah"><b>Novos colaboradores e filas nas plataformas</b><span class="sev s-mod">'+pend.length+' pendente(s)</span></div>'+
+    '<div class="small muted" style="margin-bottom:8px">Itens criados no Matrix ou no Talk que ainda n\u00e3o est\u00e3o cadastrados. Nada entra na equipe sem a sua decis\u00e3o.</div>'+
+    pend.map(function(x){
+      const lbl=(x.tipo==="fila"?"Fila":"Colaborador")+" \u00b7 "+(x.plataforma==="matrix"?"Matrix":"Talk");
+      return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--line)">'+
+        '<span class="small muted" style="min-width:126px">'+lbl+'</span>'+
+        '<b class="small">'+esc(x.nome)+'</b>'+
+        '<button class="btn" style="padding:4px 10px;font-size:11.5px" onclick="decideDesc('+x.id+',\'adicionado\',this)">Adicionar</button>'+
+        '<button class="link" onclick="decideDesc('+x.id+',\'ignorado\',this)">N\u00e3o adicionar</button>'+
+        '<span class="msg small muted"></span></div>';
+    }).join("")+'</div>' : "";
+}
 function renderIA(){
+  renderDescobertas();
   // novo agente
   const novos=NU.filter(function(x){return x.status==="pendente";});
   document.getElementById("novoUsuario").innerHTML = novos.length?
@@ -2480,6 +2509,10 @@ aplicar();
   try{
     const r=await fetch(SB_URL+"/rest/v1/csc_novo_usuario?select=agente,status,ocorrencias,primeira_ocorrencia,ultima_ocorrencia&order=primeira_ocorrencia.desc",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
     if(r.ok){ NU=await r.json(); dirty.ia=1; if(TAB==="ia") renderIA(); }
+  }catch(e){}
+  try{
+    const r=await fetch(SB_URL+"/rest/v1/csc_descoberta?select=id,tipo,plataforma,cod,nome,primeira_vista,status&status=eq.pendente&order=tipo,nome",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
+    if(r.ok){ DESC=await r.json(); dirty.ia=1; if(TAB==="ia") renderIA(); }
   }catch(e){}
 })();
 </script>
