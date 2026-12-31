@@ -21,7 +21,6 @@ a{color:var(--azul)}
 .mark{width:36px;height:36px;border-radius:10px;background:var(--amarelo);color:#3f2d00;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:16px}
 h1{font-size:16px;margin:0;font-weight:800;letter-spacing:-.01em}
 .top p{margin:2px 0 0;font-size:11.5px;opacity:.82}
-.top a{color:#fff;font-size:11.5px;opacity:.85;text-decoration:none;border:1px solid rgba(255,255,255,.35);padding:5px 10px;border-radius:999px;white-space:nowrap}
 /* filtros */
 .bar{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:-14px 0 16px;box-shadow:0 6px 18px rgba(19,71,141,.08);display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;position:relative;z-index:2}
 .fld{display:flex;flex-direction:column;gap:4px;flex:1 1 130px;min-width:0}
@@ -336,10 +335,9 @@ table.tb tr.eu td{background:#FFFBF0}
       <div class="mark">A</div>
       <div>
         <h1>Meu desempenho · CSC</h1>
-        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 15:09</span></p>
+        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 16:54</span></p>
       </div>
     </div>
-    <a href="indicadores.html">Painel completo</a>
   </div>
 </header>
 
@@ -1445,7 +1443,7 @@ function celebraPeriodo(){
 }
 
 /* ---------- versão publicada (evita tela presa em cache) ---------- */
-var BUILD="31/12/2026 15:09";
+var BUILD="31/12/2026 16:54";
 function checaVersao(){
   fetch("versao.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
     var b=document.getElementById("novaVer");
