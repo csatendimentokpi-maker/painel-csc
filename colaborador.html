@@ -335,7 +335,7 @@ table.tb tr.eu td{background:#FFFBF0}
       <div class="mark">A</div>
       <div>
         <h1>Meu desempenho · CSC</h1>
-        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 14:32</span></p>
+        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 14:34</span></p>
       </div>
     </div>
     <a href="indicadores.html">Painel completo</a>
@@ -381,7 +381,7 @@ table.tb tr.eu td{background:#FFFBF0}
       <div class="sub" style="font-weight:700;margin-bottom:6px">IDs mais usados (motivo da transferência) · <span id="trBase"></span></div>
       <div class="bars" id="trMot"></div>
     </div>
-    <div class="leg">Mesma fila = transferência dentro da própria fila (INTRASERVICO). Outra fila = encaminhamento para outro setor (INTERSERVICO). O motivo vem escrito no campo Observação da transferência; <b>sem ID</b> = não preenchido e <b>fora do padrão</b> = texto livre.</div>
+    <div class="leg">Mesma fila = transferência dentro da própria fila (INTRASERVICO). Outra fila = encaminhamento para outro setor (INTERSERVICO). O motivo vem escrito no campo Observação da transferência e segue a tabela oficial de IDs: <b>1</b> pausa (lanche ou almoço) · <b>2</b> pausa (treinamento, reunião ou tarefas administrativas) · <b>3</b> pausa para atendimento presencial (recepção) · <b>4</b> encerramento de turno · <b>5</b> demanda que depende da solução de um setor específico · <b>6</b> cliente veio pelo fluxo incorreto · <b>7</b> atendimento preso no fluxo · <b>8</b> cliente deseja falar com um agente específico. <b>Sem ID</b> = não preenchido e <b>fora do padrão</b> = texto livre.</div>
   </div>
 
   <div class="sec-title">Telefonia (voz)</div>
@@ -650,8 +650,14 @@ function posicao(nome,ini,fim,k){
 }
 
 /* ---------- transferências ---------- */
-var MOTIVOS={1:"Pausa: lanche ou almoço",2:"Treinamento, reunião ou tarefa administrativa",3:"Atendimento presencial (recepção)",4:"Encerramento de turno",5:"Demanda que depende de setor específico",6:"Cliente veio pelo fluxo incorreto",7:"Atendimento preso no fluxo",8:"Cliente deseja falar com agente específico",0:"Sem ID registrado",99:"Fora do padrão"};
-function motivoTxt(k){return MOTIVOS[k]||("Motivo "+k+" (ID "+k+")");}
+var MOTIVOS={1:"Pausa — lanche ou almoço",2:"Pausa — treinamento, reunião ou tarefas administrativas",3:"Pausa para atendimento presencial — recepção",4:"Encerramento de turno",5:"Demanda que depende da solução de um setor específico",6:"Cliente veio pelo fluxo incorreto",7:"Atendimento preso no fluxo",8:"Cliente deseja falar com um agente específico",0:"Sem ID registrado",99:"Fora do padrão"};
+function motivoTxt(k){return MOTIVOS[k]||("Motivo "+k);}
+/* rótulo usado na tela: sempre o ID junto do motivo oficial */
+function motivoLbl(k){
+  if(k===0) return "Sem ID · motivo não preenchido";
+  if(k===99) return "Fora do padrão · texto livre";
+  return "ID "+k+" · "+motivoTxt(k);
+}
 function transf(nome,ini,fim){
   var T=(RAW.transf||{})[nome]||[], o={n:0,inter:0,intra:0,mot:{}};
   T.forEach(function(r){ if(r[0]<ini||r[0]>fim)return; o.n++; if(r[1]===1)o.inter++; else o.intra++; o.mot[r[2]]=(o.mot[r[2]]||0)+1; });
@@ -1437,7 +1443,7 @@ function celebraPeriodo(){
 }
 
 /* ---------- versão publicada (evita tela presa em cache) ---------- */
-var BUILD="31/12/2026 14:32";
+var BUILD="31/12/2026 14:34";
 function checaVersao(){
   fetch("versao.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
     var b=document.getElementById("novaVer");
@@ -1912,7 +1918,7 @@ function render(){
     }
     var mot="", top=null;
     Object.keys(t.mot).forEach(function(k){ if(!top||t.mot[k]>t.mot[top])top=k; });
-    if(top!==null && t.n) mot="Motivo mais usado: "+escTxt(motivoTxt(+top))+" ("+num(t.mot[top])+")";
+    if(top!==null && t.n) mot="Motivo mais usado: "+escTxt(motivoLbl(+top))+" ("+num(t.mot[top])+")";
     else mot="Sem transferências no período";
     return cardHTML(per.rot,per.sub,num(t.n),"transferências",rows,cmp,mot,per.k);
   }
@@ -1925,7 +1931,7 @@ function render(){
     if(!ks.length)return '<div class="mut">'+vazio+'</div>';
     var mx=obj[ks[0]]||1;
     return ks.map(function(k){
-      return '<div class="brow"><div class="l"><span>'+escTxt(motivoTxt(k))+'</span><b>'+num(obj[k])+' · '+pct(obj[k]/total*100,0)+'</b></div>'+
+      return '<div class="brow"><div class="l"><span>'+escTxt(motivoLbl(k))+'</span><b>'+num(obj[k])+' · '+pct(obj[k]/total*100,0)+'</b></div>'+
              '<div class="btrack"><div class="bfill'+(k===0?" g":"")+'" style="width:'+(obj[k]/mx*100).toFixed(1)+'%"></div></div></div>';
     }).join("");
   }
