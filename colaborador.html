@@ -54,6 +54,31 @@ select:focus,input[type=date]:focus{outline:none;border-color:var(--azul);box-sh
 .eqgrid{display:grid;grid-template-columns:1fr;gap:16px}
 @media(min-width:1100px){.eqgrid{grid-template-columns:1fr 1fr}}
 .eqnota{background:#FFF8E8;border:1px solid #F2DFAE;border-radius:10px;padding:10px 12px;font-size:12px;color:#6b5320;margin-bottom:14px}
+/* celebração de meta atingida */
+.pcard.celebrando{overflow:hidden}
+.cf-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;border-radius:12px}
+.cf-msg{position:absolute;left:9px;right:9px;bottom:8px;z-index:7;pointer-events:none;text-align:center;
+  padding:7px 10px;border-radius:10px;border:1px solid rgba(227,234,244,.9);
+  background:rgba(255,255,255,.90);backdrop-filter:blur(3px);box-shadow:0 10px 24px rgba(19,71,141,.16);
+  opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+.cf-msg.on{opacity:1;transform:translateY(0)}
+.cf-msg.saindo{opacity:0;transform:translateY(-14px)}
+.cf-msg .cfp{font-weight:800;color:var(--azul-esc);font-size:12.5px;line-height:1.25}
+.cf-msg .cfm{font-weight:800;color:#0E7A4A;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;margin-top:1px;line-height:1.25}
+.cf-msg .cfd{font-size:10px;color:#5b6673;margin-top:2px;line-height:1.25}
+.cf-msg .cfl{font-size:10.5px;color:#3b4654;margin-top:3px;line-height:1.3}
+.cf-mao{position:absolute;bottom:0;z-index:8;font-size:30px;line-height:1;pointer-events:none;
+  opacity:0;filter:drop-shadow(0 4px 7px rgba(19,71,141,.28));
+  transition:opacity .45s ease,transform .55s cubic-bezier(.2,.9,.3,1.5)}
+.cf-mao.esq{left:-4px;transform:scale(.4) rotate(-30deg);transform-origin:60% 90%}
+.cf-mao.dir{right:-4px;transform:scale(.4) rotate(30deg);transform-origin:40% 90%}
+.cf-mao.esq.on{opacity:1;transform:scale(1) rotate(-8deg);animation:cfPulsoE 1.3s ease-in-out .55s infinite}
+.cf-mao.dir.on{opacity:1;transform:scale(1) rotate(8deg);animation:cfPulsoD 1.3s ease-in-out .55s infinite}
+.cf-mao.saindo{opacity:0;transform:scale(.85) rotate(0deg);animation:none}
+@keyframes cfPulsoE{0%,100%{transform:scale(1) rotate(-8deg)}50%{transform:scale(1.16) rotate(-2deg)}}
+@keyframes cfPulsoD{0%,100%{transform:scale(1) rotate(8deg)}50%{transform:scale(1.16) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.cf-canvas,.cf-mao{display:none}}
+
 /* IA - meu desenvolvimento */
 .iahead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
 .ialead{font-size:13px;color:#3b4656;margin:2px 0 12px}
@@ -682,59 +707,133 @@ function renderIA(nome,P){
     " Transforme pequenas melhorias diárias em resultados consistentes, sem trocar qualidade por velocidade.";
 }
 
-/* ---------- confetes nos blocos do dia com meta batida ---------- */
-function confete(box){
-  if(!box)return;
+/* ---------- celebração de meta atingida (15s por frente) ---------- */
+var CF_CORES=["#1E5FBF","#13478D","#FDB92E","#FFD066","#FFFFFF"];
+var CF_TXT={
+  chat:["Agilidade e qualidade fazem a diferença. Excelente trabalho!",
+        "Você uniu rapidez e cuidado em cada conversa. Continue nesse ritmo!",
+        "Atendimento ágil e cliente bem conduzido. Esse é o caminho!",
+        "Seu dia teve foco e resolutividade. Orgulho do time!",
+        "Cada conversa bem resolvida aparece no seu resultado. Mandou bem!"],
+  talk:["Seu empenho fez a diferença. Continue assim! 🚀",
+        "Ramal pronto e cliente atendido sem espera. Excelente!",
+        "Voz firme e atendimento ágil. Parabéns pela constância!",
+        "Você esteve no lugar certo na hora certa. Grande dia!",
+        "Disponibilidade e cuidado em cada chamada. Siga assim!"],
+  pesq:["Você está fazendo a diferença na experiência dos nossos clientes! 💙",
+        "Cliente satisfeito é o retrato do seu trabalho. Parabéns!",
+        "Seu cuidado aparece nas avaliações. Continue encantando!",
+        "Excelência no atendimento gera cliente feliz. Você entregou isso!",
+        "A satisfação do cliente começou em você hoje. Muito bem!"]
+};
+var CF_ROT={chat:"Chat",talk:"Telefonia",pesq:"Pesquisa de Satisfação"};
+var CF_ULTIMO=null;
+
+function cfPick(arr,chave){
+  var h=0; for(var i=0;i<chave.length;i++)h=(h*31+chave.charCodeAt(i))>>>0;
+  return arr[h%arr.length];
+}
+function cfMensagem(frente,st){
+  return '<div class="cfp">🎊 Parabéns, '+SEL+'!</div>'+
+    '<div class="cfm">Meta de '+CF_ROT[frente]+' atingida! · '+st.ok+' de '+st.n+' na meta</div>'+
+    '<div class="cfl">'+cfPick(CF_TXT[frente],SEL+"|"+frente+"|"+REF)+'</div>';
+}
+
+function celebraFrente(card,frente,st){
+  if(!card||!st)return;
+  var W=Math.round(card.getBoundingClientRect().width), H=Math.round(card.getBoundingClientRect().height);
+  if(!W||!H)return;
+  var dpr=window.devicePixelRatio||1;
+  card.classList.add("celebrando");
+  if(getComputedStyle(card).position==="static")card.style.position="relative";
+
   var cv=document.createElement("canvas");
-  cv.style.cssText="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;border-radius:12px";
-  if(getComputedStyle(box).position==="static")box.style.position="relative";
-  box.appendChild(cv);
-  var r=box.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
-  if(!r.width||!r.height){cv.remove();return;}
-  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  cv.className="cf-canvas";
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
   var ctx=cv.getContext("2d"); ctx.scale(dpr,dpr);
-  var cores=["#1E5FBF","#13478D","#FDB92E","#FFD066","#FFFFFF"];
-  var N=Math.max(26,Math.min(70,Math.round(r.width/6))), P=[];
-  for(var i=0;i<N;i++){
-    P.push({x:r.width*(0.10+0.80*Math.random()), y:-8-Math.random()*18,
-      vx:(Math.random()-0.5)*1.6, vy:1.8+Math.random()*2.2,
-      w:3+Math.random()*4, h:5+Math.random()*5,
-      a:Math.random()*Math.PI, va:(Math.random()-0.5)*0.22,
-      c:cores[Math.floor(Math.random()*cores.length)]});
+  card.appendChild(cv);
+
+  var msg=document.createElement("div");
+  msg.className="cf-msg"; msg.innerHTML=cfMensagem(frente,st);
+  card.appendChild(msg);
+  var mE=document.createElement("div"); mE.className="cf-mao esq"; mE.textContent="🎉";
+  var mD=document.createElement("div"); mD.className="cf-mao dir"; mD.textContent="🎉";
+  card.appendChild(mE); card.appendChild(mD);
+  /* fases: mensagem sobe (0s) · mãos entram (5s) · tudo sai suave (14,2s) · fim (15,4s) */
+  setTimeout(function(){ if(msg.parentNode)msg.classList.add("on"); },120);
+  setTimeout(function(){ if(mE.parentNode){mE.classList.add("on");mD.classList.add("on");} },5000);
+  setTimeout(function(){
+    if(msg.parentNode){msg.classList.add("saindo");mE.classList.add("saindo");mD.classList.add("saindo");}
+  },14200);
+
+  var P=[], ini=null, ultSpawn=0, DUR=15000, rajadas=[5000,7500,10000,12500], ri=0;
+  function novoP(x,y,vx,vy){
+    return {x:x,y:y,vx:vx,vy:vy,w:3+Math.random()*4,h:5+Math.random()*5,
+      a:Math.random()*6.283,va:(Math.random()-.5)*.26,g:.02+Math.random()*.02,
+      c:CF_CORES[Math.floor(Math.random()*CF_CORES.length)]};
   }
-  var t0=null, DUR=2000;
+  function rajada(lado){
+    for(var i=0;i<24;i++){
+      var x = lado==="esq"? 4 : W-4;
+      var vx= (lado==="esq"? 1 : -1)*(1.4+Math.random()*3.4);
+      P.push(novoP(x, H-18-Math.random()*26, vx, -(2.2+Math.random()*3.2)));
+    }
+  }
   function frame(t){
-    if(t0===null)t0=t;
-    var el=t-t0;
-    ctx.clearRect(0,0,r.width,r.height);
-    P.forEach(function(p){
-      p.x+=p.vx; p.y+=p.vy; p.vy+=0.025; p.a+=p.va;
-      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a);
-      ctx.globalAlpha= el>DUR-400? Math.max(0,(DUR-el)/400) : 1;
-      if(p.c==="#FFFFFF"){ctx.strokeStyle="rgba(30,95,191,.40)";ctx.lineWidth=1;}
-      ctx.fillStyle=p.c;
-      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+    if(ini===null)ini=t;
+    var el=t-ini;
+    ctx.clearRect(0,0,W,H);
+    if(el<DUR-700 && t-ultSpawn>85){
+      ultSpawn=t;
+      P.push(novoP(Math.random()*W, -10, (Math.random()-.5)*.9, 1.1+Math.random()*1.5));
+    }
+    while(ri<rajadas.length && el>=rajadas[ri]){ rajada("esq"); rajada("dir"); ri++; }
+    var alfa = el>DUR-800? Math.max(0,(DUR-el)/800) : 1;
+    for(var i=P.length-1;i>=0;i--){
+      var p=P[i];
+      p.x+=p.vx; p.y+=p.vy; p.vy+=p.g; p.a+=p.va; p.vx*=0.995;
+      if(p.y>H+24||p.x<-30||p.x>W+30){ P.splice(i,1); continue; }
+      ctx.save(); ctx.globalAlpha=alfa;
+      ctx.translate(p.x,p.y); ctx.rotate(p.a);
+      if(p.c==="#FFFFFF"){ctx.strokeStyle="rgba(30,95,191,.42)";ctx.lineWidth=1;}
+      ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
       if(p.c==="#FFFFFF")ctx.strokeRect(-p.w/2,-p.h/2,p.w,p.h);
       ctx.restore();
-    });
-    if(el<DUR)requestAnimationFrame(frame); else cv.remove();
+    }
+    if(el<DUR)requestAnimationFrame(frame);
+    else{
+      ctx.clearRect(0,0,W,H);
+      [cv,msg,mE,mD].forEach(function(x){ if(x&&x.parentNode)x.parentNode.removeChild(x); });
+      card.classList.remove("celebrando");
+    }
   }
   requestAnimationFrame(frame);
+  /* rede de seguranca: encerra mesmo se o rAF for suspenso (aba em segundo plano) */
+  setTimeout(function(){
+    if(!cv.parentNode)return;
+    [cv,msg,mE,mD].forEach(function(x){ if(x&&x.parentNode)x.parentNode.removeChild(x); });
+    card.classList.remove("celebrando");
+  },DUR+400);
 }
+
 function celebraDia(){
+  var chave=SEL+"|"+REF;
+  if(CF_ULTIMO===chave)return;
+  var algum=false;
   [["cards","chat"],["cardsTalk","talk"],["cardsPesq","pesq"]].forEach(function(a){
     var box=document.getElementById(a[0]); if(!box)return;
-    var card=box.querySelector(".pcard"); if(!card)return;
+    var card=box.querySelector('.pcard[data-k="dia"]'); if(!card)return;
     var st=frenteEstado(SEL,REF,REF,a[1]);
-    if(st&&st.estado==="meta")confete(card);
+    if(st&&st.estado==="meta"){ algum=true; celebraFrente(card,a[1],st); }
   });
+  if(algum)CF_ULTIMO=chave;
 }
 
 /* ---------- render ---------- */
 var SEL=null, REF=null, DE=null, CHK="ns", CHART=null;
 
-function cardHTML(rot,sub,big,bigLbl,rows,cmp,foot){
-  return '<div class="pcard"><div class="ph"><span class="pt">'+rot+'</span><span class="pd">'+sub+'</span></div>'+
+function cardHTML(rot,sub,big,bigLbl,rows,cmp,foot,pk){
+  return '<div class="pcard" data-k="'+(pk||"")+'"><div class="ph"><span class="pt">'+rot+'</span><span class="pd">'+sub+'</span></div>'+
     '<div class="big"><b>'+big+'</b><span>'+bigLbl+'</span></div>'+
     '<ul class="kv">'+rows.map(function(r){
       return '<li><span class="dot '+(r.b||"mut")+'"></span><span class="lbl">'+r.l+'</span>'+
@@ -1129,7 +1228,7 @@ function render(){
       {l:"TMIA",v:fmt(m.tmia),m:metaTxt("tmia"),b:banda("tmia",m.tmia)}
     ];
     var foot = pos? 'Na equipe: '+(pos.ns?pos.ns.pos+"º em NS":"—")+(pos.q?" · "+pos.q.pos+"º em volume":"") : "";
-    return cardHTML(per.rot,per.sub,num(m.q),"atendimentos",rows,cmpCard(m,mp,"vs período anterior"),foot);
+    return cardHTML(per.rot,per.sub,num(m.q),"atendimentos",rows,cmpCard(m,mp,"vs período anterior"),foot,per.k);
   }
   document.getElementById("cards").innerHTML = dados.map(function(o){
     var pos=(o.p.k==="rng")? null : {ns:posicao(nome,o.p.i,o.p.f,"ns"), q:posicao(nome,o.p.i,o.p.f,"q")};
@@ -1145,7 +1244,7 @@ function render(){
       {l:"TME (voz)",v:fmt(m.tme),m:metaTxt("ttme"),b:banda("ttme",m.tme)}
     ];
     var foot = m.ativas? "Ligações ativas: "+num(m.ativas) : "Sem ligações ativas no período";
-    return cardHTML(per.rot,per.sub,num(m.q),"chamadas atendidas",rows,cmpCard(m,mp,"vs período anterior"),foot);
+    return cardHTML(per.rot,per.sub,num(m.q),"chamadas atendidas",rows,cmpCard(m,mp,"vs período anterior"),foot,per.k);
   }
   document.getElementById("cardsTalk").innerHTML = dados.map(function(o){return cardTalk(o.p,o.r,o.rp);}).join("");
 
@@ -1158,7 +1257,7 @@ function render(){
       {l:"Precisa melhorar",v:pct(a.pm),m:"máx. 5%",b:banda("pm",a.pm)}
     ];
     var foot = a.env? num(a.resp)+" de "+num(a.env)+" pesquisas respondidas" : "Sem pesquisa enviada no período";
-    return cardHTML(per.rot,per.sub,pct(a.sat),"satisfação (Excelente)",rows,cmpPesq(a,b),foot);
+    return cardHTML(per.rot,per.sub,pct(a.sat),"satisfação (Excelente)",rows,cmpPesq(a,b),foot,per.k);
   }
   document.getElementById("cardsPesq").innerHTML = dados.map(function(o){return cardPesq(o.p,o.r,o.rp);}).join("");
 
@@ -1183,7 +1282,7 @@ function render(){
     Object.keys(t.mot).forEach(function(k){ if(!top||t.mot[k]>t.mot[top])top=k; });
     if(top!==null && t.n) mot="Motivo mais usado: "+escTxt(motivoTxt(+top))+" ("+num(t.mot[top])+")";
     else mot="Sem transferências no período";
-    return cardHTML(per.rot,per.sub,num(t.n),"transferências",rows,cmp,mot);
+    return cardHTML(per.rot,per.sub,num(t.n),"transferências",rows,cmp,mot,per.k);
   }
   document.getElementById("cardsTransf").innerHTML = dados.map(function(o,ix){
     return cardTransf(o.p,o.r,o.rp,TR[ix],(o.rp? transf(nome,o.p.prev.i,o.p.prev.f):null));
