@@ -266,6 +266,7 @@ th.sortable:hover{color:var(--azul)}
   </nav>
 
   <section class="tab on" id="tab-visao">
+    <div id="novosBanner" style="margin-bottom:12px"></div>
     <div class="grid k4" id="kpis"></div>
 
     <div class="card" style="margin-top:12px" id="mix"></div>
@@ -509,6 +510,11 @@ th.sortable:hover{color:var(--azul)}
   </section>
 
   <section class="tab" id="tab-jornada">
+    <div class="card" style="margin-bottom:12px">
+      <div class="head"><h2>Escala de trabalho <small>usada no log, nas pausas e no painel do colaborador</small></h2></div>
+      <div id="escEditor"></div>
+      <div class="note" style="margin-top:10px">A escala vale de segunda a sexta. No fim de semana e feriado a escala &eacute; quebrada: vale a carga de fim de semana e o hor&aacute;rio de in&iacute;cio pode variar. Ao alterar e salvar, o c&aacute;lculo de pontualidade do log passa a usar a nova escala.</div>
+    </div>
     <div class="grid k4" id="jorCards"></div>
 
     <div class="card" style="margin-top:12px">
@@ -559,7 +565,7 @@ const EQUIPES = {
 };
 const MOTIVOS = {1:"Pausa: lanche ou almoço",2:"Treinamento, reunião ou tarefa administrativa",3:"Atendimento presencial (recepção)",4:"Encerramento de turno",5:"Demanda que depende de setor específico",6:"Cliente veio pelo fluxo incorreto",7:"Atendimento preso no fluxo",8:"Cliente deseja falar com agente específico",0:"Sem ID registrado",99:"Fora do padrão"};
 const FIL = {de:"2026-10-01", ate:"2026-10-30", preset:"mes", setor:"todos", equipe:"todas", turno:"todos", fila:"todas", canal:"todos", agente:"todos"};
-let NU = [], DESC = [], D = null, DP = null, agSort = {k:"q", dir:-1}, charts = {};
+let NU = [], DESC = [], ESCROWS = [], D = null, DP = null, agSort = {k:"q", dir:-1}, charts = {};
 
 /* ---------- utilidades ---------- */
 function fmt(s){ if(s===null||s===undefined||isNaN(s)) return "-"; s=Math.round(s); const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),x=s%60; return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(x).padStart(2,"0"); }
@@ -1740,6 +1746,7 @@ function renderDetAg(){
 
 /* ---------- jornada ---------- */
 function renderJornada(){
+  renderEscala();
   try{ renderPun(); }catch(e){}
   const ags=agList(D).filter(function(a){return a.log>0;});
   let log=0,pa=0,pb=0,pc=0,exc=0,excN=0;
@@ -1911,18 +1918,150 @@ function barsHtml(items,dec){
   }).join("");
 }
 
+
+/* ---------- escala de trabalho (csc_escala_turno) ---------- */
+function escPorNome(){
+  const o={};
+  ESCROWS.forEach(function(r){ if(r.agente && !o[r.agente]) o[r.agente]=r; });
+  return o;
+}
+function renderEscala(){
+  const box=document.getElementById("escEditor"); if(!box) return;
+  const map=escPorNome();
+  // nomes: roster da escala + quem aparece na producao do periodo
+  const nomes=Object.keys(map).sort(function(a,b){return a.localeCompare(b,"pt-BR");});
+  const semEscala=Object.keys((D&&D.agents)||{}).filter(function(n){return !map[n];}).sort(function(a,b){return a.localeCompare(b,"pt-BR");});
+  let h='<div class="tw"><table><thead><tr><th>Colaborador</th><th>Entrada</th><th>Sa&iacute;da</th>'+
+        '<th class="num">Carga dia (min)</th><th class="num">Carga fds (min)</th><th>Situa&ccedil;&atilde;o</th><th></th></tr></thead><tbody>';
+  nomes.forEach(function(n){
+    const r=map[n];
+    h+='<tr data-id="'+r.id+'"><td><b>'+esc(n)+'</b></td>'+
+       '<td><input type="time" class="ein" value="'+((r.hora_entrada||"").slice(0,5))+'"></td>'+
+       '<td><input type="time" class="eout" value="'+((r.hora_saida||"").slice(0,5))+'"></td>'+
+       '<td class="num"><input type="number" class="ecarga" min="0" step="10" style="width:82px" value="'+(r.carga_diaria_min||0)+'"></td>'+
+       '<td class="num"><input type="number" class="efds" min="0" step="10" style="width:82px" value="'+(r.carga_fds_min===null||r.carga_fds_min===undefined?"":r.carga_fds_min)+'"></td>'+
+       '<td>'+(r.carga_fds_min===null||r.carga_fds_min===undefined?'<span class="tag t-warn">sem carga fds</span>':'<span class="tag t-ok">ok</span>')+'</td>'+
+       '<td><button class="btn" style="padding:4px 10px;font-size:11.5px" onclick="salvaEscala(this)">Salvar</button> <span class="msg small muted"></span></td></tr>';
+  });
+  semEscala.forEach(function(n){
+    h+='<tr data-nome="'+esc(n)+'" style="background:#fff8e8"><td><b>'+esc(n)+'</b></td>'+
+       '<td><input type="time" class="ein"></td><td><input type="time" class="eout"></td>'+
+       '<td class="num"><input type="number" class="ecarga" min="0" step="10" style="width:82px" value="300"></td>'+
+       '<td class="num"><input type="number" class="efds" min="0" step="10" style="width:82px" value="300"></td>'+
+       '<td><span class="tag t-bad">sem escala</span></td>'+
+       '<td><button class="btn" style="padding:4px 10px;font-size:11.5px" onclick="criaEscala(this)">Cadastrar escala</button> <span class="msg small muted"></span></td></tr>';
+  });
+  h+='</tbody></table></div>';
+  if(!nomes.length && !semEscala.length) h='<div class="small muted">Nenhum colaborador com escala cadastrada.</div>';
+  box.innerHTML=h;
+}
+async function salvaEscala(btn){
+  const tr=btn.closest("tr"), msg=tr.querySelector(".msg"), id=+tr.dataset.id;
+  msg.textContent="gravando\u2026";
+  const body={hora_entrada:(tr.querySelector(".ein").value||null),
+              hora_saida:(tr.querySelector(".eout").value||null),
+              carga_diaria_min:+(tr.querySelector(".ecarga").value||0),
+              carga_fds_min:(tr.querySelector(".efds").value===""?null:+tr.querySelector(".efds").value)};
+  body.turno=(body.hora_entrada&&body.hora_saida)? (body.hora_entrada.slice(0,2).replace(/^0/,"")+"h-"+body.hora_saida.slice(0,2).replace(/^0/,"")+"h") : "personalizado";
+  try{
+    const r=await fetch(SB_URL+"/rest/v1/csc_escala_turno?id=eq."+id,{method:"PATCH",
+      headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=representation"},
+      body:JSON.stringify(body)});
+    if(!r.ok) throw new Error(await r.text());
+    const rows=await r.json();
+    ESCROWS=ESCROWS.map(function(x){return x.id===id? rows[0] : x;});
+    msg.textContent="salvo";
+    renderEscala();
+  }catch(e){ msg.textContent="falha ao gravar"; }
+}
+async function criaEscala(btn){
+  const tr=btn.closest("tr"), msg=tr.querySelector(".msg"), nome=tr.dataset.nome;
+  const ein=tr.querySelector(".ein").value, eout=tr.querySelector(".eout").value;
+  if(!ein||!eout){ msg.textContent="informe entrada e sa\u00edda"; return; }
+  msg.textContent="gravando\u2026";
+  const body={agente:nome, hora_entrada:ein, hora_saida:eout,
+              carga_diaria_min:+(tr.querySelector(".ecarga").value||0),
+              carga_fds_min:(tr.querySelector(".efds").value===""?null:+tr.querySelector(".efds").value),
+              dias_semana:"seg-sex", vigencia_inicio:i2iso(iso2i(D.ate)), ativo:true,
+              atravessa_meia_noite:(eout<ein),
+              turno:ein.slice(0,2).replace(/^0/,"")+"h-"+eout.slice(0,2).replace(/^0/,"")+"h"};
+  try{
+    const r=await fetch(SB_URL+"/rest/v1/csc_escala_turno",{method:"POST",
+      headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=representation"},
+      body:JSON.stringify(body)});
+    if(!r.ok) throw new Error(await r.text());
+    const rows=await r.json();
+    ESCROWS=ESCROWS.concat(rows);
+    msg.textContent="cadastrada";
+    renderEscala();
+  }catch(e){ msg.textContent="falha ao gravar"; }
+}
+
 /* ---------- inteligência IA ---------- */
+
+/* nome da plataforma sem o papel: "Atendente - Fulano" ou "Fulano - Atendente" */
+function limpaNome(n){
+  let t=String(n||"").trim();
+  t=t.replace(/^\s*(atendente|supervisor|administrador|admin)\s*[-–]\s*/i,"");
+  t=t.replace(/\s*[-–]\s*(atendente|supervisor|administrador|admin)\s*$/i,"");
+  return t.trim();
+}
+async function adicionaDesc(id,cod,btn){
+  const row=btn.parentElement, msg=row.querySelector(".msg");
+  const nome=limpaNome(row.querySelector("b.small").textContent);
+  const ein=row.querySelector(".dEin").value, eout=row.querySelector(".dEout").value;
+  if(!ein||!eout){ msg.textContent="informe a escala"; return; }
+  msg.textContent="gravando\u2026";
+  const corpo={agente:nome, cod_matrix:(cod? +cod : null), hora_entrada:ein, hora_saida:eout,
+    carga_diaria_min:+(row.querySelector(".dCarga").value||0),
+    carga_fds_min:(row.querySelector(".dFds").value===""?null:+row.querySelector(".dFds").value),
+    dias_semana:"seg-sex", vigencia_inicio:i2iso(iso2i(D.ate)), ativo:true,
+    atravessa_meia_noite:(eout<ein),
+    turno:ein.slice(0,2).replace(/^0/,"")+"h-"+eout.slice(0,2).replace(/^0/,"")+"h"};
+  try{
+    const e=await fetch(SB_URL+"/rest/v1/csc_escala_turno",{method:"POST",
+      headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=representation"},
+      body:JSON.stringify(corpo)});
+    if(!e.ok) throw new Error(await e.text());
+    ESCROWS=ESCROWS.concat(await e.json());
+    const r=await fetch(SB_URL+"/rest/v1/csc_descoberta?id=eq."+id,{method:"PATCH",
+      headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=representation"},
+      body:JSON.stringify({status:"adicionado",decisao_em:new Date().toISOString(),decisao_por:"gestao"})});
+    if(!r.ok) throw new Error(await r.text());
+    DESC=DESC.map(function(x){ return x.id===id? Object.assign({},x,{status:"adicionado"}) : x; });
+    aplicar();
+  }catch(e){ msg.textContent="falha ao gravar"; }
+}
+
 function renderDescobertas(){
   const pend=DESC.filter(function(x){return x.status==="pendente";});
+  const bn=document.getElementById("novosBanner");
+  if(bn){
+    bn.innerHTML = pend.length?
+      '<div class="alertfull" style="border-left-color:#2B6CB0;margin:0"><div class="ah"><b>Novos colaboradores ou filas nas plataformas</b>'+
+      '<span class="sev s-mod">'+pend.length+' pendente(s)</span></div>'+
+      '<div class="small muted">'+pend.slice(0,4).map(function(x){return esc(limpaNome(x.nome))+(x.tipo==="fila"?" (fila)":"");}).join(" · ")+
+      (pend.length>4?" e mais "+(pend.length-4):"")+
+      ' &middot; <a href="#" onclick="setTab(\'ia\');return false">decidir agora</a></div></div>' : "";
+  }
   document.getElementById("novasDescobertas").innerHTML = pend.length?
     '<div class="alertfull" style="border-left-color:#2B6CB0;margin-bottom:14px"><div class="ah"><b>Novos colaboradores e filas nas plataformas</b><span class="sev s-mod">'+pend.length+' pendente(s)</span></div>'+
     '<div class="small muted" style="margin-bottom:8px">Itens criados no Matrix ou no Talk que ainda n\u00e3o est\u00e3o cadastrados. Nada entra na equipe sem a sua decis\u00e3o.</div>'+
     pend.map(function(x){
       const lbl=(x.tipo==="fila"?"Fila":"Colaborador")+" \u00b7 "+(x.plataforma==="matrix"?"Matrix":"Talk");
+      const nome=limpaNome(x.nome);
+      const escala = x.tipo==="agente" ?
+        '<span class="small muted">escala</span>'+
+        '<input type="time" class="dEin" value="08:00" title="Entrada (seg a sex)">'+
+        '<input type="time" class="dEout" value="18:00" title="Saída (seg a sex)">'+
+        '<input type="number" class="dCarga" min="0" step="10" value="300" style="width:74px" title="Carga diária (min)">'+
+        '<input type="number" class="dFds" min="0" step="10" value="300" style="width:74px" title="Carga fim de semana/feriado (min)">' : '';
+      const addBtn = x.tipo==="agente" ?
+        '<button class="btn" style="padding:4px 10px;font-size:11.5px" onclick="adicionaDesc('+x.id+','+JSON.stringify(x.cod||"")+',this)">Adicionar com esta escala</button>' :
+        '<button class="btn" style="padding:4px 10px;font-size:11.5px" onclick="decideDesc('+x.id+',\'adicionado\',this)">Adicionar</button>';
       return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--line)">'+
         '<span class="small muted" style="min-width:126px">'+lbl+'</span>'+
-        '<b class="small">'+esc(x.nome)+'</b>'+
-        '<button class="btn" style="padding:4px 10px;font-size:11.5px" onclick="decideDesc('+x.id+',\'adicionado\',this)">Adicionar</button>'+
+        '<b class="small">'+esc(nome)+'</b>'+escala+addBtn+
         '<button class="link" onclick="decideDesc('+x.id+',\'ignorado\',this)">N\u00e3o adicionar</button>'+
         '<span class="msg small muted"></span></div>';
     }).join("")+'</div>' : "";
@@ -1991,7 +2130,8 @@ function renderIA(){
   });
   document.getElementById("alertasFull").innerHTML=al.length? hA : '<div class="missing">Nenhum alerta no período.</div>';
   const badge=document.getElementById("badgeIA");
-  badge.textContent=al.length; badge.style.display=al.length? "inline-block":"none";
+  const totBadge=al.length+(DESC||[]).filter(function(x){return x.status==="pendente";}).length;
+  badge.textContent=totBadge; badge.style.display=totBadge? "inline-block":"none";
 }
 
 
@@ -2061,8 +2201,10 @@ function aplicar(){
     else { el.innerHTML=""; el.style.display="none"; }
   })();
   Object.keys(dirty).forEach(function(k){dirty[k]=1;});
-  const nb=gerarAlertas(D,DP).length, bd=document.getElementById("badgeIA");
+  const nb=gerarAlertas(D,DP).length+(DESC||[]).filter(function(x){return x.status==="pendente";}).length, bd=document.getElementById("badgeIA");
   bd.textContent=nb; bd.style.display=nb? "inline-block":"none";
+  try{renderDescobertas();}catch(e){}
+  try{renderEscala();}catch(e){}
   renderTab(TAB);
   document.getElementById("rodape").innerHTML=
     "<b>Metodologia.</b> Fonte: Relatório Estatístico da Matrix (fonte oficial do receptivo). <b>TME</b> considera somente as entradas de 08:00 a 23:59; <b>volume, NS, TMA e TMIA</b> usam o ciclo completo 00:00–23:59. NS = primeira resposta em até 20s ÷ atendimentos. TMA ajustado = TA ÷ atendimentos ÷ 6; TMIA sem divisão. O total do painel é o atendimento único (base por agente); a soma por fila pode ser maior porque um atendimento transferido entre filas aparece em mais de uma fila. Metas: CSC NS 95% · TMA 00:05:59 · TME 00:02:30 · TMIA 00:01:30; fila QUALIDADE – CONTRATOS ATÉ 30 DIAS usa meta CEI (TMA 00:07:00). Dias com menos de 5 atendimentos não entram no cálculo de dias fora da meta.<br>"+
@@ -2512,7 +2654,11 @@ aplicar();
   }catch(e){}
   try{
     const r=await fetch(SB_URL+"/rest/v1/csc_descoberta?select=id,tipo,plataforma,cod,nome,primeira_vista,status&status=eq.pendente&order=tipo,nome",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
-    if(r.ok){ DESC=await r.json(); dirty.ia=1; if(TAB==="ia") renderIA(); }
+    if(r.ok){ DESC=await r.json(); dirty.ia=1; try{renderDescobertas();}catch(e){} if(TAB==="ia") renderIA(); }
+  }catch(e){}
+  try{
+    const r=await fetch(SB_URL+"/rest/v1/csc_escala_turno?select=*&ativo=is.true&order=agente",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}});
+    if(r.ok){ ESCROWS=await r.json(); dirty.jornada=1; try{renderEscala();}catch(e){} if(TAB==="jornada") renderJornada(); }
   }catch(e){}
 })();
 </script>
