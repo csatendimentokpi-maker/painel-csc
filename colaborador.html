@@ -1791,8 +1791,16 @@ function inicia(){
   var salvo=null;
   try{salvo=localStorage.getItem("csc_colab_nome");}catch(e){}
   SEL = (salvo && NOMES.indexOf(salvo)>=0)? salvo : NOMES[0];
-  sel.value=SEL;
   REF=maxDia();
+  /* abre direto por link: ?colab=Lucas&ref=2026-11-24&per=dia */
+  var QS={};
+  String(location.search||"").replace(/^\?/,"").split("&").forEach(function(par){
+    if(!par)return; var a=par.split("=");
+    QS[decodeURIComponent(a[0])]=decodeURIComponent((a[1]||"").replace(/\+/g," "));
+  });
+  if(QS.colab && NOMES.indexOf(QS.colab)>=0)SEL=QS.colab;
+  if(QS.ref && /^\d{4}-\d{2}-\d{2}$/.test(QS.ref)){ var qr=iso2i(QS.ref); if(qr && qr<=maxDia())REF=qr; }
+  sel.value=SEL;
   document.getElementById("ref").value=i2iso(REF);
   document.getElementById("ref").max=i2iso(REF);
   document.getElementById("de").max=i2iso(REF);
@@ -1865,6 +1873,18 @@ function inicia(){
     if(DE===REF){ DE=null; this.value=""; }   /* mesmo dia = só a coluna Dia */
     render();
   });
+  /* período vindo do link */
+  if(QS.per && ["tudo","dia","sem","mes","custom"].indexOf(QS.per)>=0){
+    var pm=document.getElementById("perMeu"); pm.value=QS.per;
+    if(QS.per==="custom"){
+      if(QS.de && /^\d{4}-\d{2}-\d{2}$/.test(QS.de))DE=iso2i(QS.de);
+      if(!DE){ DE=Math.floor(REF/100)*100+1; if(DE>=REF)DE=addD(REF,-1); }
+      document.getElementById("de").value=i2iso(DE);
+      document.getElementById("lblDe").innerHTML="De";
+    }
+  } else if(QS.de && /^\d{4}-\d{2}-\d{2}$/.test(QS.de)){
+    DE=iso2i(QS.de); document.getElementById("de").value=i2iso(DE);
+  }
   render();
   carregaGestao();
 }
