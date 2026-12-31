@@ -859,7 +859,7 @@ function renderIA(nome,P){
     partes.push("<b>Direcionar atenção</b> para "+a.st.pior.l+" ("+nomes[a.k]+"), que hoje está em "+a.st.pior.txt+" contra "+a.st.pior.mtxt+".");
   }
   if(semd.length){
-    var ordem=["chat","talk","pesq"];
+    var ordem=["chat","telefonia","pesquisa"];
     var semdOrd=ordem.filter(function(n){return semd.indexOf(n)>=0;});
     var arts=semdOrd.map(function(n){return (n==="chat"?"o ":"a ")+n;});
     var fem=semdOrd.every(function(n){return n!=="chat";});
