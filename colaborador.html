@@ -149,6 +149,7 @@ select:focus,input[type=date]:focus{outline:none;border-color:var(--azul);box-sh
 .ph .pd{font-size:11px;color:var(--muted)}
 .big{display:flex;align-items:baseline;gap:7px;margin-bottom:10px}
 .big b{font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--azul-esc);line-height:1}
+.big b.ok{color:var(--ok)} .big b.warn{color:var(--warn)} .big b.bad{color:var(--bad)} .big b.mut{color:#8b95a3}
 .big span{font-size:11.5px;color:var(--muted)}
 .kv{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
 .kv li{display:flex;align-items:center;gap:6px;font-size:12.5px}
@@ -335,7 +336,7 @@ table.tb tr.eu td{background:#FFFBF0}
       <div class="mark">A</div>
       <div>
         <h1>Meu desempenho · CSC</h1>
-        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 14:51</span></p>
+        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 15:09</span></p>
       </div>
     </div>
     <a href="indicadores.html">Painel completo</a>
@@ -525,7 +526,8 @@ function banda(k,v){
   if(k==="tme")  return v<=META.tme?"ok":(v<=META.tme*1.10?"warn":"bad");
   if(k==="tma")  return v<=META.tma?"ok":(v<=META.tma*1.10?"warn":"bad");
   if(k==="tmia") return v<=META.tmia?"ok":(v<=META.tmia*1.10?"warn":"bad");
-  if(k==="part") return v>=50?"ok":(v>=45?"warn":"bad");
+  /* participacao (31/12/2026): verde na meta (>=50%), laranja a partir de 35%, vermelho abaixo de 35% */
+  if(k==="part") return v>=50?"ok":(v>=35?"warn":"bad");
   if(k==="exc")  return v>=80?"ok":(v>=75?"warn":"bad");
   if(k==="bom")  return v<=15?"ok":(v<=20?"warn":"bad");
   if(k==="pm")   return v<=5?"ok":(v<=10?"warn":"bad");
@@ -1443,7 +1445,7 @@ function celebraPeriodo(){
 }
 
 /* ---------- versão publicada (evita tela presa em cache) ---------- */
-var BUILD="31/12/2026 14:51";
+var BUILD="31/12/2026 15:09";
 function checaVersao(){
   fetch("versao.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
     var b=document.getElementById("novaVer");
@@ -1455,9 +1457,9 @@ window.addEventListener("load",function(){setTimeout(checaVersao,1500);setInterv
 /* ---------- render ---------- */
 var SEL=null, REF=null, DE=null, CHK="ns", CHART=null;
 
-function cardHTML(rot,sub,big,bigLbl,rows,cmp,foot,pk){
+function cardHTML(rot,sub,big,bigLbl,rows,cmp,foot,pk,bcls){
   return '<div class="pcard" data-k="'+(pk||"")+'"><div class="ph"><span class="pt">'+rot+'</span><span class="pd">'+sub+'</span></div>'+
-    '<div class="big"><b>'+big+'</b><span>'+bigLbl+'</span></div>'+
+    '<div class="big"><b class="'+(bcls||"")+'">'+big+'</b><span>'+bigLbl+'</span></div>'+
     '<ul class="kv">'+rows.map(function(r){
       return '<li><span class="dot '+(r.b||"mut")+'"></span><span class="lbl">'+r.l+'</span>'+
              '<b class="'+(r.b||"mut")+'">'+r.v+'</b><span class="mt">'+(r.m||"")+'</span></li>';
@@ -1895,7 +1897,7 @@ function render(){
       {l:"Precisa melhorar",v:pct(a.pm),m:"máx. 5%",b:banda("pm",a.pm)}
     ];
     var foot = a.env? num(a.resp)+" de "+num(a.env)+" pesquisas respondidas" : "Sem pesquisa enviada no período";
-    return cardHTML(per.rot,per.sub,pct(a.part),"participação (meta ≥ 50%)",rows,cmpPesq(a,b),foot,per.k);
+    return cardHTML(per.rot,per.sub,pct(a.part),"participação (meta ≥ 50%)",rows,cmpPesq(a,b),foot,per.k,banda("part",a.part));
   }
   document.getElementById("cardsPesq").innerHTML = dados.map(function(o){return cardPesq(o.p,o.r,o.rp);}).join("");
 
