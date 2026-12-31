@@ -78,6 +78,32 @@ select:focus,input[type=date]:focus{outline:none;border-color:var(--azul);box-sh
 @keyframes cfPulsoE{0%,100%{transform:scale(1) rotate(-8deg)}50%{transform:scale(1.16) rotate(-2deg)}}
 @keyframes cfPulsoD{0%,100%{transform:scale(1) rotate(8deg)}50%{transform:scale(1.16) rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){.cf-canvas,.cf-mao{display:none}}
+/* celebração geral (tela inteira) */
+#cfOverlay{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
+#cfOverlay .cf-ov-canvas{position:absolute;inset:0;width:100%;height:100%}
+.cf-ov-card{position:absolute;left:50%;top:50%;width:min(520px,88vw);transform:translate(-50%,-46%) scale(.96);
+  background:rgba(255,255,255,.97);border:1px solid #E3EAF4;border-radius:18px;padding:24px 24px 20px;text-align:center;
+  box-shadow:0 24px 60px rgba(19,71,141,.28);opacity:0;
+  transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.cf-ov-card.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.cf-ov-card.saindo{opacity:0;transform:translate(-50%,-55%) scale(.97)}
+.cf-ov-card .ov1{font-size:17px;letter-spacing:5px;line-height:1.2}
+.cf-ov-card .ov2{font-size:25px;font-weight:800;color:var(--azul-esc);margin-top:8px}
+.cf-ov-card .ov3{font-size:12.5px;font-weight:800;color:#0E7A4A;text-transform:uppercase;letter-spacing:.10em;margin-top:5px}
+.cf-ov-card .ov4{display:inline-block;margin-top:10px;font-size:12px;font-weight:800;color:var(--azul-esc);
+  background:#EEF4FC;border:1px solid #DCE7F6;border-radius:999px;padding:4px 13px}
+.cf-ov-card .ov5{font-size:13px;color:#3b4654;margin-top:12px;line-height:1.5}
+.cf-ov-card .ov6{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:13px}
+.cf-ov-card .ov6 span{font-size:12px;font-weight:800;color:#0E7A4A;background:#EAF7F0;border:1px solid #CFEDDD;border-radius:999px;padding:5px 12px}
+.cf-ov-card .ov7{font-size:17px;letter-spacing:5px;margin-top:13px}
+.cf-ov-mao{position:absolute;bottom:5vh;font-size:54px;opacity:0;filter:drop-shadow(0 6px 12px rgba(19,71,141,.25));
+  transition:opacity .5s ease,transform .6s cubic-bezier(.2,.9,.3,1.5)}
+.cf-ov-mao.esq{left:4vw;transform:scale(.4) rotate(-30deg);transform-origin:60% 90%}
+.cf-ov-mao.dir{right:4vw;transform:scale(.4) rotate(30deg);transform-origin:40% 90%}
+.cf-ov-mao.esq.on{opacity:1;transform:scale(1) rotate(-8deg);animation:cfPulsoE 1.3s ease-in-out .55s infinite}
+.cf-ov-mao.dir.on{opacity:1;transform:scale(1) rotate(8deg);animation:cfPulsoD 1.3s ease-in-out .55s infinite}
+.cf-ov-mao.saindo{opacity:0;transform:scale(.85);animation:none}
+@media(max-width:760px){.cf-ov-card .ov2{font-size:20px}.cf-ov-mao{font-size:36px;bottom:3vh}}
 
 /* IA - meu desenvolvimento */
 .iahead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
@@ -707,7 +733,7 @@ function renderIA(nome,P){
     " Transforme pequenas melhorias diárias em resultados consistentes, sem trocar qualidade por velocidade.";
 }
 
-/* ---------- celebração de meta atingida (15s por frente) ---------- */
+/* ---------- celebração de metas atingidas (15s) ---------- */
 var CF_CORES=["#1E5FBF","#13478D","#FDB92E","#FFD066","#FFFFFF"];
 var CF_TXT={
   chat:["Agilidade e qualidade fazem a diferença. Excelente trabalho!",
@@ -727,106 +753,173 @@ var CF_TXT={
         "A satisfação do cliente começou em você hoje. Muito bem!"]
 };
 var CF_ROT={chat:"Chat",talk:"Telefonia",pesq:"Pesquisa de Satisfação"};
-var CF_ULTIMO=null;
+var CF_BLOCO={chat:"cards",talk:"cardsTalk",pesq:"cardsPesq"};
+var CF_CHAVE=null, CF_TIMER=null, CF_GRUPOS=[];
 
 function cfPick(arr,chave){
   var h=0; for(var i=0;i<chave.length;i++)h=(h*31+chave.charCodeAt(i))>>>0;
   return arr[h%arr.length];
 }
-function cfMensagem(frente,st){
-  return '<div class="cfp">🎊 Parabéns, '+SEL+'!</div>'+
-    '<div class="cfm">Meta de '+CF_ROT[frente]+' atingida! · '+st.ok+' de '+st.n+' na meta</div>'+
-    '<div class="cfl">'+cfPick(CF_TXT[frente],SEL+"|"+frente+"|"+REF)+'</div>';
+function cfPerCurto(p){
+  if(p.k==="dia")return "Dia "+br(p.i);
+  if(p.k==="sem")return "Semana "+br(p.i)+"–"+br(p.f);
+  if(p.k==="mes")return "Mês "+br(p.i)+"–"+br(p.f);
+  return "Período "+br(p.i)+"–"+br(p.f);
+}
+function cfPerLongo(p){
+  if(p.k==="dia")return "no dia "+brAno(p.i);
+  if(p.k==="sem")return "na semana de "+br(p.i)+" a "+br(p.f);
+  if(p.k==="mes")return "no mês de "+br(p.i)+" a "+br(p.f);
+  return "no período de "+br(p.i)+" a "+br(p.f);
 }
 
-function celebraFrente(card,frente,st){
-  if(!card||!st)return;
-  var W=Math.round(card.getBoundingClientRect().width), H=Math.round(card.getBoundingClientRect().height);
+/* encerra e limpa qualquer celebração em curso */
+function cfCancela(){
+  CF_GRUPOS.forEach(function(g){
+    (g.timers||[]).forEach(function(t){clearTimeout(t);});
+    (g.nodes||[]).forEach(function(n){ if(n&&n.parentNode)n.parentNode.removeChild(n); });
+    if(g.card)g.card.classList.remove("celebrando");
+  });
+  CF_GRUPOS=[];
+  var ov=document.getElementById("cfOverlay");
+  if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);
+}
+
+/* motor de confetes: 0 a 15s, com rajadas laterais a partir dos 5s */
+function cfCanvas(cv,W,H,DUR){
   if(!W||!H)return;
   var dpr=window.devicePixelRatio||1;
-  card.classList.add("celebrando");
-  if(getComputedStyle(card).position==="static")card.style.position="relative";
-
-  var cv=document.createElement("canvas");
-  cv.className="cf-canvas";
   cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
   var ctx=cv.getContext("2d"); ctx.scale(dpr,dpr);
-  card.appendChild(cv);
-
-  var msg=document.createElement("div");
-  msg.className="cf-msg"; msg.innerHTML=cfMensagem(frente,st);
-  card.appendChild(msg);
-  var mE=document.createElement("div"); mE.className="cf-mao esq"; mE.textContent="🎉";
-  var mD=document.createElement("div"); mD.className="cf-mao dir"; mD.textContent="🎉";
-  card.appendChild(mE); card.appendChild(mD);
-  /* fases: mensagem sobe (0s) · mãos entram (5s) · tudo sai suave (14,2s) · fim (15,4s) */
-  setTimeout(function(){ if(msg.parentNode)msg.classList.add("on"); },120);
-  setTimeout(function(){ if(mE.parentNode){mE.classList.add("on");mD.classList.add("on");} },5000);
-  setTimeout(function(){
-    if(msg.parentNode){msg.classList.add("saindo");mE.classList.add("saindo");mD.classList.add("saindo");}
-  },14200);
-
-  var P=[], ini=null, ultSpawn=0, DUR=15000, rajadas=[5000,7500,10000,12500], ri=0;
-  function novoP(x,y,vx,vy){
-    return {x:x,y:y,vx:vx,vy:vy,w:3+Math.random()*4,h:5+Math.random()*5,
+  var P=[], ini=null, ult=0, raj=[5000,7500,10000,12500], ri=0;
+  function add(x,y,vx,vy){
+    P.push({x:x,y:y,vx:vx,vy:vy,w:3+Math.random()*4,h:5+Math.random()*5,
       a:Math.random()*6.283,va:(Math.random()-.5)*.26,g:.02+Math.random()*.02,
-      c:CF_CORES[Math.floor(Math.random()*CF_CORES.length)]};
+      c:CF_CORES[Math.floor(Math.random()*CF_CORES.length)]});
   }
   function rajada(lado){
     for(var i=0;i<24;i++){
-      var x = lado==="esq"? 4 : W-4;
-      var vx= (lado==="esq"? 1 : -1)*(1.4+Math.random()*3.4);
-      P.push(novoP(x, H-18-Math.random()*26, vx, -(2.2+Math.random()*3.2)));
+      var x=(lado==="esq")?4:W-4;
+      add(x,H-18-Math.random()*26,(lado==="esq"?1:-1)*(1.4+Math.random()*3.4),-(2.2+Math.random()*3.2));
     }
   }
   function frame(t){
     if(ini===null)ini=t;
     var el=t-ini;
     ctx.clearRect(0,0,W,H);
-    if(el<DUR-700 && t-ultSpawn>85){
-      ultSpawn=t;
-      P.push(novoP(Math.random()*W, -10, (Math.random()-.5)*.9, 1.1+Math.random()*1.5));
-    }
-    while(ri<rajadas.length && el>=rajadas[ri]){ rajada("esq"); rajada("dir"); ri++; }
-    var alfa = el>DUR-800? Math.max(0,(DUR-el)/800) : 1;
+    if(el<DUR-700 && t-ult>85){ ult=t; add(Math.random()*W,-10,(Math.random()-.5)*.9,1.1+Math.random()*1.5); }
+    while(ri<raj.length && el>=raj[ri]){ rajada("esq"); rajada("dir"); ri++; }
+    var alfa=el>DUR-800?Math.max(0,(DUR-el)/800):1;
     for(var i=P.length-1;i>=0;i--){
       var p=P[i];
-      p.x+=p.vx; p.y+=p.vy; p.vy+=p.g; p.a+=p.va; p.vx*=0.995;
+      p.x+=p.vx; p.y+=p.vy; p.vy+=p.g; p.a+=p.va; p.vx*=.995;
       if(p.y>H+24||p.x<-30||p.x>W+30){ P.splice(i,1); continue; }
-      ctx.save(); ctx.globalAlpha=alfa;
-      ctx.translate(p.x,p.y); ctx.rotate(p.a);
+      ctx.save(); ctx.globalAlpha=alfa; ctx.translate(p.x,p.y); ctx.rotate(p.a);
       if(p.c==="#FFFFFF"){ctx.strokeStyle="rgba(30,95,191,.42)";ctx.lineWidth=1;}
       ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
       if(p.c==="#FFFFFF")ctx.strokeRect(-p.w/2,-p.h/2,p.w,p.h);
       ctx.restore();
     }
-    if(el<DUR)requestAnimationFrame(frame);
-    else{
-      ctx.clearRect(0,0,W,H);
-      [cv,msg,mE,mD].forEach(function(x){ if(x&&x.parentNode)x.parentNode.removeChild(x); });
-      card.classList.remove("celebrando");
-    }
+    if(el<DUR)requestAnimationFrame(frame); else ctx.clearRect(0,0,W,H);
   }
   requestAnimationFrame(frame);
-  /* rede de seguranca: encerra mesmo se o rAF for suspenso (aba em segundo plano) */
-  setTimeout(function(){
-    if(!cv.parentNode)return;
-    [cv,msg,mE,mD].forEach(function(x){ if(x&&x.parentNode)x.parentNode.removeChild(x); });
-    card.classList.remove("celebrando");
-  },DUR+400);
 }
 
-function celebraDia(){
-  var chave=SEL+"|"+REF;
-  if(CF_ULTIMO===chave)return;
-  var algum=false;
-  [["cards","chat"],["cardsTalk","talk"],["cardsPesq","pesq"]].forEach(function(a){
-    var box=document.getElementById(a[0]); if(!box)return;
-    var card=box.querySelector('.pcard[data-k="dia"]'); if(!card)return;
-    var st=frenteEstado(SEL,REF,REF,a[1]);
-    if(st&&st.estado==="meta"){ algum=true; celebraFrente(card,a[1],st); }
+/* mensagem dentro do card da frente */
+function cfMensagem(frente,st,per){
+  return '<div class="cfp">🎊 Parabéns, '+SEL+'!</div>'+
+    '<div class="cfm">Meta de '+CF_ROT[frente]+' atingida!</div>'+
+    '<div class="cfd">'+cfPerCurto(per)+' · '+st.ok+' de '+st.n+' na meta</div>'+
+    '<div class="cfl">'+cfPick(CF_TXT[frente],SEL+"|"+frente+"|"+per.i)+'</div>';
+}
+
+/* celebração de uma frente no card do período correspondente */
+function cfCard(card,frente,st,per){
+  if(!card||!st)return;
+  var r=card.getBoundingClientRect(), W=Math.round(r.width), H=Math.round(r.height);
+  if(!W||!H)return;
+  card.classList.add("celebrando");
+  if(getComputedStyle(card).position==="static")card.style.position="relative";
+  var cv=document.createElement("canvas"); cv.className="cf-canvas"; card.appendChild(cv);
+  var msg=document.createElement("div"); msg.className="cf-msg"; msg.innerHTML=cfMensagem(frente,st,per); card.appendChild(msg);
+  var mE=document.createElement("div"); mE.className="cf-mao esq"; mE.textContent="🎉";
+  var mD=document.createElement("div"); mD.className="cf-mao dir"; mD.textContent="🎉";
+  card.appendChild(mE); card.appendChild(mD);
+  var g={card:card,nodes:[cv,msg,mE,mD],timers:[]};
+  CF_GRUPOS.push(g);
+  cfCanvas(cv,W,H,15000);
+  g.timers.push(setTimeout(function(){ if(msg.parentNode)msg.classList.add("on"); },120));
+  g.timers.push(setTimeout(function(){ if(mE.parentNode){mE.classList.add("on");mD.classList.add("on");} },5000));
+  g.timers.push(setTimeout(function(){
+    if(msg.parentNode){msg.classList.add("saindo");mE.classList.add("saindo");mD.classList.add("saindo");}
+  },14200));
+  g.timers.push(setTimeout(function(){
+    g.nodes.forEach(function(n){ if(n&&n.parentNode)n.parentNode.removeChild(n); });
+    card.classList.remove("celebrando");
+  },15400));
+}
+
+/* celebração geral: as três frentes com 100% das metas */
+function cfMensagemGeral(ps){
+  var lbl=ps.map(function(o){return cfPerLongo(o.p);}).join(" e ");
+  var nome=SEL;
+  return '<div class="ov1">🎊 ✨ 🎉 ⭐ 🎊 ✨ 🎉</div>'+
+    '<div class="ov2">PARABÉNS, '+nome.toUpperCase()+'!</div>'+
+    '<div class="ov3">100% das metas atingidas</div>'+
+    '<div class="ov4">'+lbl.charAt(0).toUpperCase()+lbl.slice(1)+'</div>'+
+    '<div class="ov5">Você alcançou todas as suas metas! Seu comprometimento, dedicação e qualidade fazem a diferença. Continue brilhando!</div>'+
+    '<div class="ov6"><span>✓ Telefonia</span><span>✓ Chat</span><span>✓ Satisfação</span></div>'+
+    '<div class="ov7">🎉 🥳 👏 🎉</div>';
+}
+function cfGeral(ps){
+  var ov=document.createElement("div"); ov.id="cfOverlay";
+  var cv=document.createElement("canvas"); cv.className="cf-ov-canvas"; ov.appendChild(cv);
+  var mE=document.createElement("div"); mE.className="cf-ov-mao esq"; mE.textContent="🎉";
+  var mD=document.createElement("div"); mD.className="cf-ov-mao dir"; mD.textContent="🎉";
+  ov.appendChild(mE); ov.appendChild(mD);
+  var card=document.createElement("div"); card.className="cf-ov-card";
+  card.innerHTML=cfMensagemGeral(ps);
+  ov.appendChild(card);
+  document.body.appendChild(ov);
+  var g={nodes:[ov],timers:[]};
+  CF_GRUPOS.push(g);
+  cfCanvas(cv,window.innerWidth,window.innerHeight,15000);
+  g.timers.push(setTimeout(function(){ card.classList.add("on"); },120));
+  g.timers.push(setTimeout(function(){ mE.classList.add("on"); mD.classList.add("on"); },5000));
+  g.timers.push(setTimeout(function(){ card.classList.add("saindo"); mE.classList.add("saindo"); mD.classList.add("saindo"); },14200));
+  g.timers.push(setTimeout(function(){ if(ov.parentNode)ov.parentNode.removeChild(ov); },15400));
+}
+
+/* avalia todos os períodos visíveis e dispara as celebrações devidas */
+function celebraPeriodo(){
+  if(!SEL)return;
+  var el=document.getElementById("perMeu");
+  var chave=SEL+"|"+REF+"|"+DE+"|"+(el?el.value:"");
+  if(CF_CHAVE===chave)return;
+  CF_CHAVE=chave;
+  cfCancela();
+  var P=periodos(REF,DE), PER=listaPerMeu(P);
+  var res=PER.map(function(p){
+    var f={};
+    ["chat","talk","pesq"].forEach(function(k){
+      var st=frenteEstado(SEL,p.i,p.f,k);
+      f[k]=(st&&st.estado==="meta")?st:null;   /* sem dados = não celebra */
+    });
+    var ok=[];
+    ["chat","talk","pesq"].forEach(function(k){ if(f[k])ok.push(k); });
+    return {p:p,f:f,ok:ok};
   });
-  if(algum)CF_ULTIMO=chave;
+  var gerais=res.filter(function(o){return o.ok.length===3;});
+  if(gerais.length){
+    cfGeral(gerais);
+    return;                                   /* geral substitui as individuais */
+  }
+  res.forEach(function(o){
+    o.ok.forEach(function(frente){
+      var card=document.querySelector("#"+CF_BLOCO[frente]+' .pcard[data-k="'+o.p.k+'"]');
+      if(card)cfCard(card,frente,o.f[frente],o.p);
+    });
+  });
 }
 
 /* ---------- render ---------- */
@@ -1020,7 +1113,7 @@ function eqTabela(id,cols,L,g){
       SEL=this.dataset.nome;
       try{localStorage.setItem("csc_colab_nome",SEL);}catch(err){}
       document.getElementById("selAg").value=SEL;
-      mudaAba("meu"); render(); setTimeout(celebraDia,320);
+      mudaAba("meu"); render();
     });
   });
 }
@@ -1206,10 +1299,12 @@ function mudaAba(t){
   document.getElementById("tbMeu").classList.toggle("on",meu);
   document.getElementById("tbEq").classList.toggle("on",!meu);
   if(meu) render();
-  else renderEquipe();
+  else { cfCancela(); renderEquipe(); }
 }
 
 function render(){
+  /* um novo desenho apaga os nós da celebração: encerra e permite recomeçar */
+  if(CF_GRUPOS.length){ cfCancela(); CF_CHAVE=null; }
   var nome=SEL, ref=REF, P=periodos(ref,DE);
   var PER=listaPerMeu(P);
   var dados=PER.map(function(p){
@@ -1423,6 +1518,10 @@ function render(){
        '<td>'+(t3.n?num(t3.n):'<span class="mut">—</span>')+'</td></tr>';
   });
   document.getElementById("tDias").innerHTML=h+'</tbody>';
+
+  /* celebração: recalcula a cada mudança de colaborador, período ou data */
+  clearTimeout(CF_TIMER);
+  CF_TIMER=setTimeout(celebraPeriodo,300);
 }
 
 function tabelaPeriodos(id, PER, linhas){
@@ -1737,7 +1836,6 @@ function inicia(){
     SEL=this.value;
     try{localStorage.setItem("csc_colab_nome",SEL);}catch(e){}
     render();
-    setTimeout(celebraDia,320);
   });
   var fm2=document.getElementById("filMeu");
   fm2.innerHTML='<option value="">Todas as filas do CSC</option>'+
@@ -1768,7 +1866,6 @@ function inicia(){
     render();
   });
   render();
-  setTimeout(celebraDia,600);
   carregaGestao();
 }
 inicia();
