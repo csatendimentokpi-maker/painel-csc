@@ -859,8 +859,10 @@ function renderIA(nome,P){
     partes.push("<b>Direcionar atenção</b> para "+a.st.pior.l+" ("+nomes[a.k]+"), que hoje está em "+a.st.pior.txt+" contra "+a.st.pior.mtxt+".");
   }
   if(semd.length){
-    var arts=semd.map(function(n){return (n==="chat"?"o ":"a ")+n;});
-    var fem=semd.every(function(n){return n!=="chat";});
+    var ordem=["chat","talk","pesq"];
+    var semdOrd=ordem.filter(function(n){return semd.indexOf(n)>=0;});
+    var arts=semdOrd.map(function(n){return (n==="chat"?"o ":"a ")+n;});
+    var fem=semdOrd.every(function(n){return n!=="chat";});
     var lista = arts.length===1? arts[0] : arts.slice(0,-1).join(", ")+" e "+arts[arts.length-1];
     lista = lista.charAt(0).toUpperCase()+lista.slice(1);
     var pl = arts.length>1;
