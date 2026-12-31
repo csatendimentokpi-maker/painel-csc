@@ -335,7 +335,7 @@ table.tb tr.eu td{background:#FFFBF0}
       <div class="mark">A</div>
       <div>
         <h1>Meu desempenho · CSC</h1>
-        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 17:10</span></p>
+        <p>Arroba Banda Larga · dados até <span id="atd">—</span> · versão <span id="ver">31/12/2026 17:16</span></p>
       </div>
     </div>
   </div>
@@ -866,7 +866,7 @@ function renderIA(nome,P){
     var lista = arts.length===1? arts[0] : arts.slice(0,-1).join(", ")+" e "+arts[arts.length-1];
     lista = lista.charAt(0).toUpperCase()+lista.slice(1);
     var pl = arts.length>1;
-    partes.push(lista+" ainda não "+(pl?"têm":"tem")+" base suficiente no dia para "+(pl?(fem?"serem avaliadas":"serem avaliados"):"ser avaliada")+".");
+    partes.push(lista+" ainda não "+(pl?"têm":"tem")+" base suficiente no dia para "+(pl?(fem?"serem avaliadas":"serem avaliados"):(fem?"ser avaliada":"ser avaliado"))+".");
   }
   if(!partes.length)partes.push("Siga observando seus indicadores: com mais atendimentos no dia a análise fica mais completa.");
   foco.innerHTML='<b>🎯 Seu foco de desenvolvimento</b><br>'+partes.join(" ")+
@@ -1456,7 +1456,7 @@ function celebraPeriodo(){
 }
 
 /* ---------- versão publicada (evita tela presa em cache) ---------- */
-var BUILD="31/12/2026 17:10";
+var BUILD="31/12/2026 17:16";
 function checaVersao(){
   fetch("versao.json?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
     var b=document.getElementById("novaVer");
